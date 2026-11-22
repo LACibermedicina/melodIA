@@ -3,19 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Epi · tuno de Medicina</title>
-<!-- Epi em 3D, versão tuno da estudantina de Medicina (MelodIA): o boneco de juta do Secreto-Bot vestido de tuno,
-     com gibão de veludo preto, golilla branca, capa com cintas coloridas, BECA AMARELA de Medicina com escudo de Asclépio,
-     estetoscópio e bandurria. Motor WebGL próprio, sem dependências. Segue o mouse e faz movimentos sozinho
-     (acena, pula, dança, inclina a cabeça, levanta, toca a bandurria, balança as cintas, mexe a antena).
+<title>Epi · mariachi da MelodIA</title>
+<!-- Epi em 3D, versão mariachi (MelodIA): o boneco de juta do Secreto-Bot com traje de charro preto, botonadura de prata,
+     bordado dourado, camisa branca, moño vermelho, sombrero de aba larga e violão. Motor WebGL próprio, sem dependências.
+     Segue o mouse e faz movimentos sozinho (acena, pula, dança, inclina a cabeça, levanta, toca o violão, balança o moño).
      Parâmetros: ?pose=sit|stand|wave &z=1 (zoom) &toca=1. Mensagens: recebe {rv3dPose}, {rv3dMouse:[x,y,escala]},
-     {rv3dToca:true|false} (tocar enquanto a música soa) e {rv3dAct:'pulo'|'acena'|'toca'|'danca'};
-     envia {rv3d:'ok'} ao desenhar e {rv3d:'sem'} sem WebGL. -->
+     {rv3dToca:true|false} e {rv3dAct:'pulo'|'acena'|'toca'|'danca'|'cintas'}; envia {rv3d:'ok'} ao desenhar e {rv3d:'sem'} sem WebGL. -->
 <meta name="color-scheme" content="light dark">
 <style>:root{color-scheme:light dark}html,body{margin:0;height:100%;background:transparent!important;overflow:hidden}canvas{display:block;width:100%;height:100%;background:transparent}</style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="Epi, o tuno de Medicina, de beca amarela e bandurria"></canvas>
+<canvas id="c" role="img" aria-label="Epi, o mariachi da MelodIA, de sombrero e violão"></canvas>
 <script>
 "use strict";
 (function () {
@@ -173,57 +171,52 @@ function mesh(g, m, x = 0, y = 0, z = 0, pai) { const o = new No(g, m); o.p = [x
 function grupo(pai, x = 0, y = 0, z = 0) { const o = new No(); o.p = [x, y, z]; pai.add(o); return o; }
 
 
-/* ---------- materiais do traje de tuno ---------- */
-const velM = mat({ cor: cor(0x1e1b26), brilho: .45 });                 // veludo preto do gibão
-const capaM = mat({ cor: cor(0x141219), brilho: .3 });                 // capa (manteo)
-const golaM = mat({ cor: cor(0xfbf7ee), brilho: .35 });                // golilla franzida
-const becaM = mat({ tex: trama('#f4c51c', '#b98f00', 6), rep: [1, 4], brilho: .55 });   // beca amarela: a cor da Medicina
-const ouro = mat({ cor: cor(0xe0a91c), metal: 1, brilho: .85 });
-const tuboM = mat({ cor: cor(0x2f3742), brilho: .6 });
-function madeiraTex() { const c = cv(256, 256), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#7a3d12'); gr.addColorStop(.5, '#b8652a'); gr.addColorStop(1, '#7a3d12'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  g.globalAlpha = .25; for (let i = 0; i < 70; i++) { g.strokeStyle = Math.random() < .5 ? '#4a2208' : '#e0995a'; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const x = Math.random() * 256; g.moveTo(x, 0); g.bezierCurveTo(x + 12, 80, x - 12, 170, x + 6, 256); g.stroke(); } return textura(c, true); }
+/* ---------- materiais do traje de charro (mariachi) ---------- */
+const velM = mat({ cor: cor(0x17151c), brilho: .45 });                 // casimira preta do traje de charro
+const camisaM = mat({ cor: cor(0xfbf8f1), brilho: .3 });               // camisa branca
+const golaM = camisaM;
+const prata = mat({ cor: cor(0xd9dde3), metal: 1, brilho: .95 });     // botonadura de prata
+const ouro = mat({ cor: cor(0xe0a91c), metal: 1, brilho: .85 });      // bordado dourado
+const monoM = mat({ cor: cor(0xc8102e), brilho: .55 });                // moño vermelho
+const feltroM = mat({ cor: cor(0x121014), brilho: .25 });              // feltro do sombrero
+function madeiraTex() { const c = cv(256, 256), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#6e3510'); gr.addColorStop(.5, '#a95a22'); gr.addColorStop(1, '#6e3510'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.globalAlpha = .25; for (let i = 0; i < 70; i++) { g.strokeStyle = Math.random() < .5 ? '#3f1c06' : '#d98d4e'; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const x = Math.random() * 256; g.moveTo(x, 0); g.bezierCurveTo(x + 12, 80, x - 12, 170, x + 6, 256); g.stroke(); } return textura(c, true); }
 function tampoTex() { const c = cv(256, 256), g = c.getContext('2d');
-  // tampo em forma de pera (fora dela, transparente)
-  g.beginPath(); g.arc(128, 168, 86, 0, 7); g.arc(128, 82, 64, 0, 7); g.fill(); g.globalCompositeOperation = 'source-in';
-  g.fillStyle = '#e9c27f'; g.fillRect(0, 0, 256, 256); g.globalAlpha = .22; for (let x = 0; x < 256; x += 4) { g.strokeStyle = x % 8 ? '#b88a44' : '#fff3d6'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
-  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#6b3410'; g.lineWidth = 5; g.beginPath(); g.arc(128, 168, 84, .35, Math.PI - .35); g.stroke(); g.strokeStyle = '#5a2c0c'; g.lineWidth = 10; g.beginPath(); g.arc(128, 150, 44, 0, 7); g.stroke(); g.fillStyle = '#1a0d05'; g.beginPath(); g.arc(128, 150, 32, 0, 7); g.fill(); return textura(c, false); }
+  // tampo do violão em forma de oito (fora dela, transparente), com roseta e boca
+  g.beginPath(); g.ellipse(128, 172, 96, 80, 0, 0, 7); g.ellipse(128, 76, 74, 62, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#eccb8c'; g.fillRect(0, 0, 256, 256); g.globalAlpha = .22; for (let x = 0; x < 256; x += 4) { g.strokeStyle = x % 8 ? '#b88a44' : '#fff3d6'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  [['#c8102e', 50], ['#1f7a3a', 44], ['#e0a91c', 39]].forEach(([c, r]) => { g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); });
+  g.fillStyle = '#1a0d05'; g.beginPath(); g.arc(128, 128, 33, 0, 7); g.fill();
+  g.fillStyle = '#3b1d07'; g.fillRect(96, 206, 64, 12); return textura(c, false); }
 const madeira = mat({ tex: madeiraTex(), brilho: .6 }), tampo = mat({ tex: tampoTex(), brilho: .5 });
-// escudo da beca: bastão de Asclépio sobre fundo dourado
-const ec = cv(128, 128), eg = ec.getContext('2d'); { const r = eg.createRadialGradient(54, 50, 6, 64, 64, 62); r.addColorStop(0, '#fff6c8'); r.addColorStop(.7, '#e8b62a'); r.addColorStop(1, '#a87a08'); eg.fillStyle = r; eg.beginPath(); eg.arc(64, 64, 62, 0, 7); eg.fill();
-  eg.strokeStyle = '#7a1d12'; eg.lineWidth = 7; eg.lineCap = 'round'; eg.beginPath(); eg.moveTo(64, 22); eg.lineTo(64, 108); eg.stroke();
-  eg.strokeStyle = '#1f5130'; eg.lineWidth = 6; eg.beginPath(); for (let y = 30; y <= 100; y += 2) { const x = 64 + Math.sin((y - 30) / 70 * Math.PI * 2.5) * 15; y === 30 ? eg.moveTo(x, y) : eg.lineTo(x, y); } eg.stroke(); eg.fillStyle = '#1f5130'; eg.beginPath(); eg.arc(70, 28, 6, 0, 7); eg.fill(); }
-const escudoM = mat({ tex: textura(ec), brilho: .7 });
+const botao = (x, y, z, pai, r = .035) => { mesh(S(r, 10, 8), prata, x, y, z, pai).s = [1, 1, .6]; };
 
-/* ---------- corpo: boneco de juta vestido de tuno ---------- */
+/* ---------- corpo: boneco de juta com traje de charro ---------- */
 const corpo = grupo(root);
 mesh(B(1.1, 1.3, .8), burM, 0, .65, 0, corpo);
-mesh(B(1.18, 1.14, .88), velM, 0, .6, 0, corpo);                                     // gibão
-[.98, .78, .58, .38].forEach((y) => { mesh(S(.045, 10, 8), golaM, 0, y, .45, corpo).s = [1, 1, .5]; });   // botões
-mesh(B(1.2, .12, .9), mat({ cor: cor(0x0d0c10), brilho: .5 }), 0, .1, 0, corpo);     // cinto
-mesh(B(.16, .14, .04), ouro, 0, .1, .46, corpo);                                     // fivela
-// golilla: gola branca franzida
-const gol = grupo(corpo, 0, 1.3, 0);
-mesh(Tr(.5, .1, 8, 30), golaM, 0, 0, 0, gol).r = [Math.PI / 2, 0, 0];
-for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; mesh(S(.11, 10, 8), golaM, Math.cos(a) * .55, 0, Math.sin(a) * .5, gol).s = [1, .62, 1]; }
-// beca amarela em diagonal (ombro → quadril), frente e costas, com o escudo
-const becaF = mesh(B(.36, 1.62, .05), becaM, 0, .62, .47, corpo); becaF.r = [0, 0, .72];
-[-1, 1].forEach((s) => mesh(B(.025, 1.6, .055), ouro, s * .18 * Math.cos(.72), .62 + s * .18 * Math.sin(.72), .475, corpo).r = [0, 0, .72]);   // debrum dourado
-const becaC = mesh(B(.3, 1.62, .05), becaM, 0, .62, -.47, corpo); becaC.r = [0, 0, .72];
-mesh(B(.36, .28, .9), becaM, -.5, 1.12, 0, corpo).r = [0, 0, .4];                    // passa sobre o ombro
-const esc = mesh(C(.17, .17, .04, 28), escudoM, -.16, .78, .51, corpo); esc.r = [Math.PI / 2, 0, 0];
-mesh(Tr(.17, .018, 6, 28), ouro, -.16, .78, .53, corpo);
-// estetoscópio em volta do pescoço
-[-1, 1].forEach((s) => { const p = []; for (let k = 0; k <= 24; k++) { const t = k / 24; p.push([s * (.36 - t * .3), 1.18 - t * .42 - Math.sin(t * Math.PI) * .04, .5 + Math.sin(t * Math.PI) * .05]); } mesh(tubo(p, .022, 6), tuboM, 0, 0, 0, corpo); });
-{ const p = []; for (let k = 0; k <= 20; k++) { const t = k / 20; p.push([.06 + t * .26 + Math.sin(t * 3) * .03, .76 - t * .5, .53]); } mesh(tubo(p, .022, 6), tuboM, 0, 0, 0, corpo); }
-mesh(C(.075, .075, .05, 18), mat({ cor: cor(0xc9d2dc), metal: .8, brilho: .9 }), .33, .25, .54, corpo).r = [Math.PI / 2, 0, 0];
-// capa (manteo) nas costas e caindo pelos lados
-const capa = grupo(corpo, 0, 1.25, -.48);
-mesh(B(1.5, 1.55, .05), capaM, 0, -.72, -.02, capa).r = [.07, 0, 0];
-[-1, 1].forEach((s) => { mesh(B(.05, 1.45, .62), capaM, s * .74, -.7, .3, capa).r = [0, 0, s * .05]; });
-// cintas coloridas presas no ombro da capa (lembranças da tuna)
-const cintas = grupo(corpo, -.66, 1.22, .25), CORES = [0xe74c3c, 0x2e86de, 0x27ae60, 0xf1c40f, 0xe84393, 0x8e44ad, 0xf39c12], fitas = [];
-CORES.forEach((h, i) => { const g = grupo(cintas, (i % 4) * .045 - .06, 0, (i / 4 | 0) * .06 - .1 * (i % 2)), L = .7 + ((i * 37) % 5) * .12; mesh(B(.075, L, .015), mat({ cor: cor(h), brilho: .5 }), 0, -L / 2, 0, g); g.r = [0, 0, (i - 3) * .05]; fitas.push(g); });
-mesh(S(.07, 12, 10), ouro, -.66, 1.22, .3, corpo);                                    // broche das cintas
+mesh(B(1.18, .62, .88), velM, 0, .3, 0, corpo);                                      // calça (cintura)
+mesh(B(1.2, .14, .9), mat({ cor: cor(0x2a1a10), brilho: .5 }), 0, .62, 0, corpo);    // cinto de couro
+mesh(B(.2, .16, .04), prata, 0, .62, .46, corpo);                                    // fivela de prata
+// camisa branca e jaqueta curta aberta na frente, com botonadura de prata e bordado dourado
+mesh(B(.44, .62, .05), camisaM, 0, 1.0, .44, corpo);
+mesh(B(1.18, .62, .84), velM, 0, 1.0, -.02, corpo);
+[-1, 1].forEach((s) => {
+  mesh(B(.38, .64, .06), velM, s * .38, 1.0, .45, corpo);                             // frente da jaqueta
+  mesh(B(.035, .64, .065), ouro, s * .2, 1.0, .46, corpo);                            // vivo dourado da abertura
+  [1.22, 1.08, .94, .8].forEach((y) => botao(s * .27, y, .49, corpo));                // botonadura
+  mesh(B(.38, .035, .065), ouro, s * .38, .695, .46, corpo);                          // barra bordada
+  for (let k = 0; k < 4; k++) mesh(S(.028, 8, 6), ouro, s * (.28 + k * .07), .74, .49, corpo).s = [1, .6, .5];   // arabesco
+});
+// botonadura de prata nas laterais da calça
+[-1, 1].forEach((s) => { [.48, .34, .2].forEach((y) => botao(s * .6, y, .2, corpo, .03)); });
+// colarinho e moño (gravata-borboleta grande vermelha)
+mesh(Tr(.42, .05, 8, 28), camisaM, 0, 1.3, .02, corpo).r = [Math.PI / 2, 0, 0];
+const mono = grupo(corpo, 0, 1.24, .5);
+[-1, 1].forEach((s) => { const a = mesh(S(.17, 18, 12), monoM, s * .17, 0, 0, mono); a.s = [1.15, .75, .4]; a.r = [0, 0, s * .18]; });
+mesh(S(.07, 12, 10), monoM, 0, 0, .04, mono);
+// pontas do moño (balançam como as fitas)
+const fitas = [-1, 1].map((s) => { const g = grupo(mono, s * .05, -.04, .03); mesh(B(.09, .3, .02), monoM, 0, -.15, 0, g); g.r = [0, 0, s * .25]; return g; });
 
 /* ---------- cabeça (a mesma do Epi: juta, olho de vidro, olho de botão, antena) ---------- */
 // cabeça
@@ -261,35 +254,49 @@ mesh(geo('pl.5,.6', () => plano(.5, .6)), dark, .805, .3, .1, head).r = [0, Math
 const fiapo = C(.005, .002, .14, 3), fiapoM = mat({ cor: cor(0xc9a876) });
 for (let i = 0; i < 90; i++) { const a = Math.random() * 4 | 0, u = (Math.random() * 2 - 1) * .8, s = a % 2 ? 1 : -1, q = .8 * (Math.random() < .5 ? 1 : -1), p = a < 2 ? [u, .8 * s, q] : [.8 * s, u, q]; mesh(fiapo, fiapoM, p[0], p[1], p[2], head).r = [Math.random() * 2, 0, Math.random() * 2]; }
 
-// pernas: calções de veludo e meias pretas
+// sombrero de charro: aba larga com bordado dourado; a antena do Epi sai pelo topo da copa
+const capa = grupo(head, 0, .8, 0);
+mesh(C(1.5, 1.5, .05, 48), feltroM, 0, .02, 0, capa);
+mesh(Tr(1.5, .06, 8, 56), ouro, 0, .03, 0, capa).r = [Math.PI / 2, 0, 0];
+mesh(Tr(1.18, .02, 6, 48), ouro, 0, .06, 0, capa).r = [Math.PI / 2, 0, 0];
+for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; mesh(S(.045, 8, 6), ouro, Math.cos(a) * 1.33, .07, Math.sin(a) * 1.33, capa).s = [1, .5, 1]; }
+mesh(C(.5, .7, .82, 36), feltroM, 0, .45, 0, capa);
+mesh(Tr(.67, .07, 8, 40), ouro, 0, .14, 0, capa).r = [Math.PI / 2, 0, 0];
+mesh(Tr(.6, .03, 6, 40), monoM, 0, .26, 0, capa).r = [Math.PI / 2, 0, 0];
+mesh(Tr(.51, .03, 6, 36), ouro, 0, .84, 0, capa).r = [Math.PI / 2, 0, 0];
+capa.r = [-.1, 0, .06];
+
+// pernas: calça de charro com botonadura e botas
 const legs = [-1, 1].map((s) => {
   const g = grupo(root, s * .33, 0, .05);
-  mesh(B(.5, .95, .55), burM, 0, -.45, 0, g); mesh(S(.36, 20, 14), velM, 0, -.18, 0, g).s = [1, .9, 1];
-  mesh(S(.34, 24, 16), dark, 0, -.95, .08, g).s = [.85, .8, 1.1]; mesh(Tr(.28, .022, 6, 24), thread, 0, -.8, .02, g).r = [Math.PI / 2, 0, 0]; return g;
+  mesh(B(.5, .95, .55), burM, 0, -.45, 0, g); mesh(B(.52, .82, .57), velM, 0, -.38, 0, g);
+  [-.12, -.32, -.52, -.72].forEach((y) => botao(s * .27, y, .1, g, .028));
+  mesh(S(.34, 24, 16), mat({ cor: cor(0x2b1a10), brilho: .6 }), 0, -.95, .08, g).s = [.85, .8, 1.15]; return g;
 });
-// braços com mangas bufantes de veludo
+// braços: mangas pretas com punho dourado e botões de prata
 function braco(s) {
   const g = grupo(root, s * .78, 1.2, 0);
-  mesh(S(.3, 20, 14), velM, 0, -.08, 0, g).s = [1, .85, 1];
-  mesh(C(.2, .18, .62, 24), velM, 0, -.4, 0, g); mesh(Tr(.19, .03, 6, 24), golaM, 0, -.7, 0, g).r = [Math.PI / 2, 0, 0];
+  mesh(S(.25, 20, 14), velM, 0, -.06, 0, g);
+  mesh(C(.2, .18, .64, 24), velM, 0, -.38, 0, g); mesh(Tr(.19, .03, 6, 24), ouro, 0, -.66, 0, g).r = [Math.PI / 2, 0, 0];
+  [-.5, -.58].forEach((y) => botao(s * .19, y, .06, g, .025));
+  mesh(Tr(.17, .035, 6, 24), camisaM, 0, -.72, 0, g).r = [Math.PI / 2, 0, 0];
   mesh(S(.24, 24, 16), burM, 0, -.88, 0, g); mesh(S(.09, 12, 8), burM, s * -.18, -.93, .15, g); return g;
 }
 const armL = braco(-1), armR = braco(1);
 
-/* ---------- bandurria (presa ao corpo; o braço do instrumento sobe para a esquerda) ---------- */
-const bnd = grupo(root, .24, .3, .7); bnd.r = [-.15, 0, 1]; bnd.s = [.84, .84, .84];
-const cx = mesh(S(.4, 28, 20), madeira, 0, 0, 0, bnd); cx.s = [1, .86, .38];
-mesh(S(.3, 24, 18), madeira, 0, .3, 0, bnd).s = [1, .9, .38];
-const tp = mesh(geo('pl.8,.8', () => plano(.8, .8)), tampo, 0, .07, .16, bnd); tp.transp = true;
-mesh(B(.13, .78, .07), madeira, 0, .84, .02, bnd);
-mesh(B(.1, .74, .02), dark, 0, .86, .065, bnd);                                      // escala
-mesh(B(.2, .26, .05), dark, 0, 1.36, 0, bnd).r = [-.25, 0, 0];                        // cabeça do instrumento
-for (let i = 0; i < 6; i++) mesh(S(.03, 8, 6), ouro, (i % 2 ? .12 : -.12), 1.27 + (i >> 1) * .08, 0, bnd);
-mesh(B(.2, .035, .04), dark, 0, -.2, .17, bnd);                                       // cavalete
+/* ---------- violão de mariachi (o braço do instrumento sobe para a esquerda) ---------- */
+const bnd = grupo(root, .22, .26, .72); bnd.r = [-.15, 0, 1.02]; bnd.s = [.84, .84, .84];
+mesh(S(.47, 28, 20), madeira, 0, -.06, 0, bnd).s = [1, .84, .34];
+mesh(S(.36, 24, 18), madeira, 0, .36, 0, bnd).s = [1, .88, .34];
+const tp = mesh(geo('pl.96,.96', () => plano(.96, .96)), tampo, 0, .14, .165, bnd); tp.transp = true;
+mesh(B(.13, .86, .07), madeira, 0, .98, .02, bnd);
+mesh(B(.1, .82, .02), dark, 0, 1.0, .065, bnd);
+mesh(B(.22, .28, .05), dark, 0, 1.54, 0, bnd).r = [-.25, 0, 0];
+for (let i = 0; i < 6; i++) mesh(S(.03, 8, 6), prata, (i % 2 ? .13 : -.13), 1.45 + (i >> 1) * .08, 0, bnd);
+mesh(B(.24, .04, .04), dark, 0, -.3, .17, bnd);
 const cordas = [];
-for (let i = 0; i < 6; i++) { const c = mesh(C(.0045, .0045, 1.42, 4), mat({ cor: cor(0xf3e6c4), metal: .6, brilho: .9 }), -.04 + i * .016, .55, .09 - (i > 2 ? 0 : 0), bnd); cordas.push(c); }
-// palheta na mão direita
-const palheta = mesh(C(.05, .02, .015, 3), mat({ cor: cor(0xd35400), brilho: .6 }), 0, 0, 0, root);
+for (let i = 0; i < 6; i++) { const c = mesh(C(.0045, .0045, 1.7, 4), mat({ cor: cor(0xf3e6c4), metal: .6, brilho: .9 }), -.045 + i * .018, .58, .09, bnd); cordas.push(c); }
+const palheta = mesh(C(.05, .02, .015, 3), mat({ cor: cor(0xc8102e), brilho: .6 }), 0, 0, 0, root);
 
 // sombra de contato suave (não é cenário: só ancora o personagem)
 const shc = cv(128, 128), shg = shc.getContext('2d'), sgr = shg.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -327,7 +334,7 @@ function desenhar(o) {
 }
 [A.p, A.n, A.u].forEach((a) => gl.enableVertexAttribArray(a));
 
-/* ---------- comportamento: segue o mouse + movimentos aleatórios + toca a bandurria ---------- */
+/* ---------- comportamento: segue o mouse + movimentos aleatórios + toca a violão ---------- */
 const POSES = { sit: { y: .3, leg: -Math.PI / 2, lx: -.95, lz: .3, rx: -.55, rz: -.62 }, stand: { y: .98, leg: 0, lx: -.95, lz: .3, rx: -.55, rz: -.62 } };
 let pose = Q.get('pose') === 'sit' || !Q.get('pose') ? 'sit' : 'stand', acenoFixo = Q.get('pose') === 'wave', tocando = Q.get('toca') === '1';
 const E = { ...POSES[pose], hx: 0, hy: 0, hz: 0, lean: 0, danca: 0, ant: 0, toca: 0, vento: 0 };
@@ -376,7 +383,7 @@ function quadro() {
   root.s = [1 / Math.sqrt(achata), achata, 1 / Math.sqrt(achata)];
   corpo.s = [1, 1 + resp, 1];
   legs.forEach((l, i) => { l.r = [E.leg + (E.leg > -.2 ? Math.sin(t * 6.5 + i * Math.PI) * .25 * E.danca + (i ? Math.max(0, Math.sin(t * 5.2)) * .18 * E.toca : 0) : 0), 0, 0]; });
-  // mão esquerda no braço da bandurria (faz posições quando toca)
+  // mão esquerda no braço da violão (faz posições quando toca)
   armL.r = [E.lx + Math.sin(t * 2.6) * .05 * E.toca, 0, E.lz + Math.sin(t * 6.5) * .15 * E.danca];
   // mão direita: rasgueado / trêmolo
   const acena = acenoFixo || acao === 'acena', rasg = Math.sin(t * (13 + 4 * E.toca)) * .2 * E.toca;
@@ -387,8 +394,8 @@ function quadro() {
   olhoG.r = [E.hy * .35, E.hx * .35, 0];
   ant.r = [0, 0, Math.sin(t * 3) * .03 + Math.sin(t * 19) * .22 * E.ant + Math.sin(t * 5.2) * .08 * E.toca];
   // cintas balançam com o corpo, com a música e com o "vento"
-  fitas.forEach((g, i) => { g.r = [Math.sin(t * 2.3 + i) * (.05 + .25 * E.vento) - E.lean * .2, 0, (i - 3) * .05 + Math.sin(t * 3.1 + i * 1.7) * (.06 + .3 * E.vento + .1 * E.toca + .2 * E.danca)]; });
-  capa.r = [Math.sin(t * 1.7) * .03 + E.danca * .08, 0, 0];
+  fitas.forEach((g, i) => { g.r = [Math.sin(t * 2.3 + i) * (.06 + .3 * E.vento) - E.lean * .2, 0, (i ? .25 : -.25) + Math.sin(t * 3.1 + i * 1.7) * (.05 + .25 * E.vento + .1 * E.toca + .2 * E.danca)]; });
+  capa.r = [-.1 + Math.sin(t * 1.7) * .02 - E.danca * .05, 0, .06 + Math.sin(t * 6.5) * .05 * E.danca + Math.sin(t * 5.2) * .025 * E.toca];
   cordas.forEach((c, i) => { c.s = [1 + Math.abs(Math.sin(t * 60 + i)) * 2.2 * E.toca, 1, 1]; });
   atualiza(cena, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const mao = ponto(armR.W, [0, -.95, .12]); palheta.p = mao; palheta.r = [Math.PI / 2, 0, t * E.toca]; palheta.s = acena ? [0, 0, 0] : [1, 1, 1];
