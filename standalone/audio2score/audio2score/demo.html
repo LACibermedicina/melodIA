@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>audio2score · áudio para partitura</title>
+<style>
+:root{--bg:#f6f1ea;--paper:#fffdf9;--ink:#221c17;--mut:#7b7068;--ln:#e5dbcf;--br:#d9532b;--br2:#4a3f8f;--ok:#1f8a5b;--er:#b3261e;--r:14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--ln);background:var(--paper);position:sticky;top:0;z-index:5}
+header h1{font-size:19px;margin:0}@media(max-width:600px){header{padding:12px 14px;flex-wrap:wrap}header h1{font-size:16px}main{padding:12px}}header h1 b{color:var(--br)}header .sp{flex:1}.pill{font-size:12px;border:1px solid var(--ln);border-radius:99px;padding:3px 10px;color:var(--mut);background:var(--bg)}.pill.ok{color:var(--ok);border-color:#bfe3cf}.pill.er{color:var(--er);border-color:#f0c4bf}
+main{max-width:1500px;margin:0 auto;padding:20px 20px 60px;display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+@media(max-width:920px){main{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--ln);border-radius:var(--r);padding:16px 18px;box-shadow:0 10px 30px -24px rgba(0,0,0,.45)}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;gap:8px;align-items:center}.card h2 small{font-weight:400;color:var(--mut)}
+.drop{border:2px dashed var(--ln);border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg)}.drop:hover,.drop.on{border-color:var(--br);background:#fff4ee}
+.drop b{display:block;font-size:15px}.drop small{color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--ln);background:var(--paper);border-radius:10px;padding:8px 14px;cursor:pointer}button:hover{border-color:var(--br)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--br);border-color:var(--br);color:#fff;font-weight:600}button.pri:hover{filter:brightness(1.06)}
+button.rec{background:#fff0ec;border-color:var(--br);color:var(--br)}
+label{display:block;font-size:12.5px;color:var(--mut);margin-top:10px}label input,label select,label textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--ln);border-radius:9px;background:#fff}
+textarea{resize:vertical;min-height:70px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}.chk input{width:auto;margin:0}
+audio{width:100%;margin-top:10px}.file{margin-top:10px;font-size:13px;display:flex;gap:8px;align-items:center}.file b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go{width:100%;margin-top:14px;padding:12px;font-size:16px}
+.prog{height:6px;background:var(--ln);border-radius:4px;overflow:hidden;margin-top:12px;display:none}.prog i{display:block;height:100%;width:30%;background:linear-gradient(90deg,var(--br),#ffb14a);animation:pr 1.2s ease-in-out infinite}@keyframes pr{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+.msg{margin-top:10px;font-size:13.5px}.msg.er{color:var(--er)}.msg.ok{color:var(--ok)}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.sum span{background:var(--bg);border:1px solid var(--ln);border-radius:99px;padding:4px 11px;font-size:13px}.sum b{color:var(--br)}
+.score{overflow:auto;border:1px solid var(--ln);border-radius:12px;background:#fffdf9;max-height:70vh}.score svg{display:block;width:100%;height:auto;min-width:900px}
+.empty{color:var(--mut);text-align:center;padding:60px 20px}.empty svg{opacity:.5}
+.tabs{display:flex;gap:6px;margin:14px 0 8px;flex-wrap:wrap}.tabs button{border-radius:99px;padding:5px 12px;font-size:13px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--paper)}.tw{max-height:340px;overflow:auto;border:1px solid var(--ln);border-radius:10px}
+pre{background:#221c17;color:#f6efe6;border-radius:10px;padding:12px;font-size:12px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#efeafc;color:var(--br2);border-radius:8px;padding:3px 9px;font-weight:600;font-size:13px}.chips span small{color:var(--mut);font-weight:400;margin-left:4px}
+.play{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.play .t{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px;min-width:90px}
+.mix{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mut)}.mix input{width:90px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#221c17"/><path d="M6 20h20M6 16h20M6 12h20" stroke="#6b615a" stroke-width="1"/><ellipse cx="12" cy="20" rx="3" ry="2.2" fill="#ffb14a" transform="rotate(-20 12 20)"/><path d="M14.6 19.5V9" stroke="#ffb14a" stroke-width="1.6"/><ellipse cx="21" cy="16" rx="3" ry="2.2" fill="#d9532b" transform="rotate(-20 21 16)"/><path d="M23.6 15.5V6" stroke="#d9532b" stroke-width="1.6"/></svg>
+  <h1><b>audio2score</b> · áudio para partitura</h1><span class="sp"></span>
+  <span class="pill" id="st">conectando…</span>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-in">
+    <h2 id="h-in">1. Áudio <small>voz cantada, assobio ou instrumento solo</small></h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher ou soltar um arquivo de áudio">
+      <b>Solte o áudio aqui ou clique para escolher</b>
+      <small>MP3, M4A (WhatsApp), WAV, OGG, OPUS, FLAC, WEBM, MP4</small>
+    </div>
+    <input type="file" id="file" accept="audio/*,video/mp4,.m4a,.opus,.oga,.ogg,.flac,.webm,.caf,.3gp" hidden>
+    <div class="row"><button type="button" id="rec">🎙 Gravar</button><button type="button" id="ex">🎵 Usar exemplo sintético</button></div>
+    <div class="file hide" id="fileInfo"><span>🎧</span><b id="fname"></b><button type="button" id="clr" aria-label="Remover áudio">✕</button></div>
+    <audio id="orig" controls class="hide"></audio>
+
+    <h2 style="margin-top:18px">2. Opções</h2>
+    <label>Título<input id="titulo" placeholder="Minha música"></label>
+    <label>Letra (opcional) — encaixada nas sílabas cantadas<textarea id="letra" placeholder="Canta a vida com alegria…"></textarea></label>
+    <label class="chk"><input type="checkbox" id="asr"> Reconhecer a letra automaticamente (Whisper)</label>
+    <div class="g2">
+      <label>Compasso<select id="compasso"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option></select></label>
+      <label>Andamento (bpm)<input id="bpm" type="number" min="40" max="220" placeholder="automático"></label>
+      <label>Detalhe<select id="detalhe"><option value="simples">simples (leitura)</option><option value="completo">completo (análise)</option></select></label>
+      <label>Harmonia<select id="harmonia"><option value="auto">melodia + áudio</option><option value="melodia">só a melodia</option><option value="audio">só o áudio</option><option value="nenhuma">sem acordes</option></select></label>
+      <label>Acorde a cada<select id="acorde"><option value="2">2 tempos</option><option value="4">1 compasso</option><option value="1">1 tempo</option><option value="3">3 tempos</option></select></label>
+      <label>Menor figura<select id="grade"><option value="0.25">semicolcheia</option><option value="0.5">colcheia</option></select></label>
+    </div>
+    <label class="hide" id="tokWrap">Token de acesso<input id="token" type="password" autocomplete="off"></label>
+    <button type="button" class="pri go" id="go" disabled>Transcrever</button>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-out">
+    <h2 id="h-out">3. Partitura</h2>
+    <div id="out" class="empty">
+      <svg width="120" height="60" viewBox="0 0 120 60" aria-hidden="true"><g stroke="#b9ab9d"><path d="M0 10h120M0 20h120M0 30h120M0 40h120M0 50h120"/></g><ellipse cx="30" cy="40" rx="6" ry="4.5" fill="#b9ab9d"/><path d="M35.5 39V12" stroke="#b9ab9d" stroke-width="2"/><ellipse cx="70" cy="30" rx="6" ry="4.5" fill="#b9ab9d"/><path d="M75.5 29V4" stroke="#b9ab9d" stroke-width="2"/></svg>
+      <p>Envie um áudio e clique em <b>Transcrever</b>.<br>A melodia, a letra, os ornamentos e os acordes aparecem aqui.</p>
+    </div>
+    <div id="res" class="hide">
+      <div class="sum" id="sum"></div>
+      <div class="play">
+        <button type="button" class="pri" id="pl">▶ Ouvir a transcrição</button>
+        <button type="button" id="plo">▶ Original</button>
+        <span class="t" id="pt">0:00</span>
+        <span class="mix"><span>Melodia</span><input type="range" id="vm" min="0" max="1" step=".05" value=".8" aria-label="Volume da melodia"><span>Acordes</span><input type="range" id="vc" min="0" max="1" step=".05" value=".35" aria-label="Volume dos acordes"></span>
+      </div>
+      <div class="row">
+        <button type="button" data-dl="musicxml">⬇ MusicXML</button><button type="button" data-dl="midi">⬇ MIDI</button><button type="button" data-dl="json">⬇ JSON</button><button type="button" data-dl="svg">⬇ SVG</button>
+      </div>
+      <div class="score" id="score" style="margin-top:12px"></div>
+      <div class="tabs" role="tablist"><button class="on" data-t="ac" role="tab">Acordes</button><button data-t="no" role="tab">Notas</button><button data-t="api" role="tab">Como chamar pela API</button></div>
+      <div data-p="ac"><div class="chips" id="chips"></div></div>
+      <div data-p="no" class="hide"><div class="tw"><table><thead><tr><th>Comp.</th><th>Tempo</th><th>Nota</th><th>Duração</th><th>Sílaba</th><th>Tipo</th><th>Ornamentos</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+      <div data-p="api" class="hide"><pre id="api"></pre></div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+let audioBlob = null, audioName = '', R = null, ac = null, playing = null, health = {};
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const msg = (t, k) => { const m = $('#msg'); m.textContent = t; m.className = 'msg ' + (k || ''); };
+const token = () => $('#token').value.trim() || localStorage.getItem('a2s.token') || '';
+
+// estado do serviço
+fetch('v1/saude').then((r) => r.json()).then((h) => {
+  health = h; const s = $('#st'); s.className = 'pill ok';
+  s.textContent = 'v' + h.versao + ' · altura: ' + h.motor_altura + (h.reconhecimento_letra ? ' · letra: Whisper' : '');
+  if (!h.reconhecimento_letra) { $('#asr').disabled = true; $('#asr').parentElement.title = 'Instale faster-whisper no servidor para reconhecer a letra'; $('#asr').parentElement.style.opacity = .55; }
+  if (h.token) { $('#tokWrap').classList.remove('hide'); $('#token').value = localStorage.getItem('a2s.token') || ''; }
+}).catch(() => { const s = $('#st'); s.className = 'pill er'; s.textContent = 'serviço indisponível'; });
+
+// entrada de áudio
+function setAudio(blob, name) {
+  audioBlob = blob; audioName = name || 'gravacao';
+  $('#fname').textContent = audioName + ' · ' + (blob.size / 1048576).toFixed(2) + ' MB';
+  $('#fileInfo').classList.remove('hide'); const o = $('#orig'); o.src = URL.createObjectURL(blob); o.classList.remove('hide');
+  $('#go').disabled = false; if (!$('#titulo').value) $('#titulo').value = audioName.replace(/\.[^.]+$/, '');
+  msg('');
+}
+$('#drop').onclick = () => $('#file').click();
+$('#drop').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } };
+$('#file').onchange = (e) => { const f = e.target.files[0]; if (f) setAudio(f, f.name); e.target.value = ''; };
+['dragenter', 'dragover'].forEach((t) => $('#drop').addEventListener(t, (e) => { e.preventDefault(); $('#drop').classList.add('on'); }));
+['dragleave', 'drop'].forEach((t) => $('#drop').addEventListener(t, (e) => { e.preventDefault(); $('#drop').classList.remove('on'); }));
+$('#drop').addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) setAudio(f, f.name); });
+$('#clr').onclick = () => { audioBlob = null; $('#fileInfo').classList.add('hide'); $('#orig').classList.add('hide'); $('#go').disabled = true; };
+let rec = null;
+$('#rec').onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    const ch = []; rec = new MediaRecorder(st); rec.ondataavailable = (e) => e.data.size && ch.push(e.data);
+    rec.onstop = () => { st.getTracks().forEach((t) => t.stop()); setAudio(new Blob(ch, { type: rec.mimeType }), 'Gravação.webm'); rec = null; $('#rec').textContent = '🎙 Gravar'; $('#rec').classList.remove('rec'); };
+    rec.start(); $('#rec').textContent = '⏹ Parar gravação'; $('#rec').classList.add('rec'); msg('Gravando… cante ou toque e clique em Parar.');
+  } catch (e) { msg('Microfone indisponível: ' + e.message, 'er'); }
+};
+// exemplo sintético: "Canta a vida com alegria" em Dó maior, 96 bpm (o mesmo dos testes)
+$('#ex').onclick = () => {
+  const fs = 16000, bpm = 96, spb = 60 / bpm, mel = [[64, 1], [65, 1], [67, 1], [67, 1], [69, 2], [67, 1], [65, 1], [64, 1], [62, 1], [60, 2], [64, .5], [67, .5], [72, 3]];
+  const parts = [new Float32Array(fs * .5)]; let ph = 0;
+  for (const [m, b] of mel) {
+    const n = Math.round(b * spb * fs), gap = Math.round(.045 * fs), x = new Float32Array(n);
+    for (let i = gap; i < n; i++) { const t = (i - gap) / fs, f = 440 * 2 ** ((m - 69) / 12) * (1 + .006 * Math.sin(2 * Math.PI * 5.5 * t)); ph += 2 * Math.PI * f / fs;
+      const env = Math.min(1, t / .03, ((n - gap) / fs - t + 1e-3) / .04); x[i] = .25 * env * (Math.sin(ph) + .5 * Math.sin(2 * ph) + .3 * Math.sin(3 * ph) + .15 * Math.sin(4 * ph)); }
+    parts.push(x);
+  }
+  parts.push(new Float32Array(fs * .6));
+  const L = parts.reduce((a, p) => a + p.length, 0), all = new Float32Array(L); let o = 0; parts.forEach((p) => { all.set(p, o); o += p.length; });
+  setAudio(new Blob([wav(all, fs)], { type: 'audio/wav' }), 'exemplo-sintetico.wav');
+  $('#letra').value = 'Canta a vida com alegria'; $('#titulo').value = 'Canta a vida (exemplo)';
+};
+
+// converte qualquer áudio que o navegador decodifica em WAV 16 kHz mono (o servidor não precisa de ffmpeg)
+function wav(x, fs) {
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, fs, true); v.setUint32(28, fs * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return b;
+}
+async function toWav16(blob) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    const len = Math.ceil(buf.duration * 16000), oc = new OfflineAudioContext(1, len, 16000), s = oc.createBufferSource();
+    s.buffer = buf; s.connect(oc.destination); s.start(); const r = await oc.startRendering();
+    return new Blob([wav(r.getChannelData(0), 16000)], { type: 'audio/wav' });
+  } catch (e) { return blob; } // o servidor tenta com o ffmpeg
+}
+
+function params() {
+  const p = new URLSearchParams({ formato: 'json', incluir: 'svg,musicxml,midi', compasso: $('#compasso').value, detalhe: $('#detalhe').value,
+    harmonia: $('#harmonia').value, acorde_a_cada: $('#acorde').value, grade: $('#grade').value });
+  if ($('#titulo').value.trim()) p.set('titulo', $('#titulo').value.trim());
+  if ($('#letra').value.trim()) p.set('letra', $('#letra').value.trim());
+  if ($('#asr').checked) p.set('reconhecer_letra', '1');
+  if ($('#bpm').value) p.set('bpm', $('#bpm').value);
+  return p;
+}
+$('#go').onclick = async () => {
+  if (!audioBlob) return;
+  const go = $('#go'); go.disabled = true; $('#prog').style.display = 'block'; const t0 = performance.now();
+  const tick = setInterval(() => msg('Transcrevendo… ' + Math.round((performance.now() - t0) / 1000) + ' s'), 500);
+  try {
+    msg('Preparando o áudio…'); const body = await toWav16(audioBlob);
+    const h = { 'Content-Type': body.type || 'application/octet-stream' }; const tk = token(); if (tk) { h.Authorization = 'Bearer ' + tk; localStorage.setItem('a2s.token', tk); }
+    const p = params(); const r = await fetch('v1/transcrever?' + p, { method: 'POST', headers: h, body });
+    const j = await r.json().catch(() => ({ erro: 'resposta inválida do servidor' }));
+    if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
+    R = j; show(j, p); msg('Pronto em ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s.', 'ok');
+  } catch (e) { msg('Não foi possível transcrever: ' + e.message, 'er'); }
+  finally { clearInterval(tick); go.disabled = false; $('#prog').style.display = 'none'; }
+};
+
+function show(d, p) {
+  $('#out').classList.add('hide'); $('#res').classList.remove('hide');
+  const st = d.estatisticas;
+  $('#sum').innerHTML = [['Tom', d.tom.nome_pt], ['Andamento', Math.round(d.andamento) + ' bpm'], ['Compasso', d.compasso.join('/')], ['Compassos', d.compassos],
+    ['Notas', d.notas.length], ['Acordes', d.acordes.length], ['Extensão', d.extensao.join('–')], ['Ornamentos', st.ornamentos], ['Altura', d.motor_altura],
+    ['Letra', d.reconhecimento_letra || '—']].map(([k, v]) => '<span>' + k + ': <b>' + esc(v) + '</b></span>').join('');
+  $('#score').innerHTML = d.svg;
+  $('#chips').innerHTML = d.acordes.map((c) => '<span title="compasso ' + c.compasso + ', tempo ' + c.tempo + ' · ' + esc(c.notas.join(' ')) + '">' + esc(c.nome) + '<small>' + esc(c.funcao) + '</small></span>').join('') || '<small>Sem acordes.</small>';
+  $('#tb').innerHTML = d.notas.slice(0, 600).map((n) => '<tr><td>' + n.compasso + '</td><td>' + (+n.tempo).toFixed(2) + '</td><td>' + n.nota + '</td><td>' + n.duracao + '</td><td>' + esc(n.silaba) + '</td><td>' + n.tipo + '</td><td>' + esc(n.ornamentos.concat(n.notas_de_graca.length ? ['graça'] : []).join(', ')) + '</td></tr>').join('');
+  const q = new URLSearchParams(p); q.set('formato', 'musicxml'); q.delete('incluir');
+  $('#api').textContent = '# Mesma transcrição pela API (troque formato= por json, midi, svg ou zip):\n' +
+    'curl -X POST --data-binary @' + (audioName || 'audio.wav').replace(/\s/g, '_') + ' \\\n  ' + (health.token ? '-H "Authorization: Bearer $A2S_TOKEN" \\\n  ' : '') +
+    '"' + location.origin + location.pathname.replace(/\/[^/]*$/, '/') + 'v1/transcrever?' + q + '" -o partitura.musicxml\n\n' +
+    '# Python (biblioteca, sem servidor):\nfrom audio2score import transcribe\nr = transcribe("' + (audioName || 'audio.wav') + '"' + ($('#letra').value.trim() ? ', lyrics="' + $('#letra').value.trim().slice(0, 40).replace(/"/g, '') + '…"' : '') + ', detail="' + $('#detalhe').value + '")\nopen("partitura.musicxml", "w").write(r.musicxml())';
+}
+document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-p]').forEach((x) => x.classList.toggle('hide', x.dataset.p !== b.dataset.t)); };
+
+// downloads
+document.querySelectorAll('[data-dl]').forEach((b) => b.onclick = () => {
+  if (!R) return; const k = b.dataset.dl, base = (R.titulo || 'transcricao').replace(/[^\w\-À-ú ]/g, '').trim() || 'transcricao'; let blob;
+  if (k === 'musicxml') blob = new Blob([R.musicxml], { type: 'application/vnd.recordare.musicxml+xml' });
+  else if (k === 'midi') blob = new Blob([Uint8Array.from(atob(R.midi_base64), (c) => c.charCodeAt(0))], { type: 'audio/midi' });
+  else if (k === 'svg') blob = new Blob([R.svg], { type: 'image/svg+xml' });
+  else { const d = { ...R }; delete d.svg; delete d.musicxml; delete d.midi_base64; blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.' + ({ musicxml: 'musicxml', midi: 'mid', svg: 'svg', json: 'json' }[k]); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+// ouvir a transcrição: síntese simples da melodia e dos acordes a partir do JSON
+function stopPlay() { if (playing) { playing.nodes.forEach((n) => { try { n.stop(); } catch (e) {} }); clearInterval(playing.iv); playing = null; } $('#pl').textContent = '▶ Ouvir a transcrição'; }
+$('#pl').onclick = () => {
+  if (playing) return stopPlay(); if (!R) return; $('#orig').pause();
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  const t0 = ac.currentTime + .15, spb = 60 / R.andamento, base = R.inicio_compasso_1_s, nodes = [], mv = +$('#vm').value, cv = +$('#vc').value;
+  const master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+  const tone = (m, at, dur, vol, type) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.setTargetAtTime(vol * .55, at + .05, .2); g.gain.setTargetAtTime(0, at + Math.max(.05, dur - .04), .05);
+    o.connect(g); g.connect(master); o.start(at); o.stop(at + dur + .3); nodes.push(o);
+  };
+  let end = 0;
+  for (const n of R.notas) { const at = t0 + (n.inicio_s - base), d = n.dur_s; tone(n.midi, at, d, .32 * mv, 'triangle'); n.notas_de_graca.slice(0, 2).forEach((g, k) => tone(g, at - .07 * (n.notas_de_graca.length - k), .06, .2 * mv, 'triangle')); end = Math.max(end, n.inicio_s - base + d); }
+  if (cv > 0) for (const c of R.acordes) { const at = t0 + c.tempo * spb, d = c.duracao * spb; c.midi.forEach((m, k) => tone(m, at, d, (k ? .07 : .1) * cv, 'sine')); }
+  const stopAt = ac.currentTime + end + .5;
+  playing = { nodes, iv: setInterval(() => { const t = ac.currentTime - t0; $('#pt').textContent = fmt(Math.max(0, t)) + ' / ' + fmt(end); if (ac.currentTime > stopAt) stopPlay(); }, 200) };
+  $('#pl').textContent = '⏹ Parar';
+};
+$('#plo').onclick = () => { stopPlay(); const o = $('#orig'); if (o.paused) { o.currentTime = 0; o.play(); } else o.pause(); };
+</script>
+</body>
+</html>

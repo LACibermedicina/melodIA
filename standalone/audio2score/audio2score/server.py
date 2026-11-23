@@ -8,6 +8,8 @@ POST /v1/transcrever   corpo = bytes do áudio (qualquer formato aceito)  ou  JS
     letra=texto · reconhecer_letra=1 · modelo=base · idioma=pt · motor=auto|harvest|yin · bpm=90 · compasso=3/4
     grade=0.25 · acorde_a_cada=2 · harmonia=auto|melodia|audio|nenhuma · detalhe=simples|completo · titulo=...
 GET  /v1/saude         estado, versão, motores disponíveis
+GET  /                página de demonstração (enviar/gravar áudio, ver e ouvir a partitura, baixar os arquivos)
+  json com incluir=svg,musicxml,midi devolve também a partitura em SVG, o MusicXML e o MIDI (base64) na mesma resposta
 Variáveis: A2S_TOKEN (exige "Authorization: Bearer <token>"), A2S_MAX_MB (padrão 60), A2S_CORS (origem permitida, ex.: *),
            A2S_SIMULTANEOS (padrão 1), A2S_MODELS (pasta dos modelos do Whisper).
 """
@@ -57,8 +59,12 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
+        if u.path in ('/', '/demo', '/index.html'):
+            if os.environ.get('A2S_DEMO', '1') == '0': return self._send(404, {'erro': 'demonstração desativada'})
+            html = open(os.path.join(os.path.dirname(__file__), 'demo.html'), encoding='utf-8').read()
+            return self._send(200, html, 'text/html; charset=utf-8')
         if u.path in ('/v1/saude', '/health'):
-            return self._send(200, {'ok': True, 'versao': __version__, 'motor_altura': 'harvest' if _pyworld() else 'yin', 'reconhecimento_letra': asr.available()})
+            return self._send(200, {'ok': True, 'versao': __version__, 'motor_altura': 'harvest' if _pyworld() else 'yin', 'reconhecimento_letra': asr.available(), 'token': bool(TOKEN)})
         self._send(404, {'erro': 'não encontrado'})
 
     def do_POST(self):
@@ -86,7 +92,12 @@ class H(BaseHTTPRequestHandler):
             traceback.print_exc(); return self._send(500, {'erro': 'falha na transcrição: %s' % str(e)[:300]})
         finally: SEM.release()
         base = (opts.get('title') or 'transcricao').replace('"', '')[:60]
-        if fmt == 'json': return self._send(200, r.json())
+        if fmt == 'json':
+            d = r.json(); inc = set(((q.get('incluir') or [''])[0]).split(','))
+            if 'svg' in inc: d['svg'] = render.svg(r.d)
+            if 'musicxml' in inc: d['musicxml'] = r.musicxml()
+            if 'midi' in inc: d['midi_base64'] = base64.b64encode(r.midi()).decode()
+            return self._send(200, d)
         if fmt == 'musicxml': return self._send(200, r.musicxml(), MIME[fmt], base + '.musicxml')
         if fmt == 'midi': return self._send(200, r.midi(), MIME[fmt], base + '.mid')
         if fmt == 'svg': return self._send(200, render.svg(r.d), MIME[fmt])

@@ -25,6 +25,23 @@ Só depende de **numpy** e **scipy**. O resto é opcional:
 | `faster-whisper` | Reconhece a letra com o tempo de cada palavra (`--reconhecer-letra`). |
 | `ffmpeg` (programa) | Lê MP3, M4A/AAC (áudio do WhatsApp), OGG/OPUS, FLAC, WEBM e MP4. WAV é lido sem ele. |
 
+## Exemplo funcional (demonstração no navegador)
+
+```bash
+cd audio2score
+python exemplos/rodar_demo.py          # só precisa de numpy e scipy; abre http://localhost:8090
+```
+
+Na página você:
+- solta um áudio (MP3, M4A do WhatsApp, WAV…), grava pelo microfone ou usa o **exemplo sintético**;
+- informa a letra e as opções, se quiser, e clica em **Transcrever**;
+- vê a partitura (melodia com letra, ornamentos, cifras e pauta de piano), os acordes com a função e a tabela de notas;
+- **ouve a transcrição** sintetizada (melodia e acordes, com volume para cada um) e compara com o original;
+- baixa **MusicXML, MIDI, JSON e SVG**;
+- copia o comando `curl` e o código Python da mesma transcrição, na aba **Como chamar pela API**.
+
+O navegador converte o áudio para WAV de 16 kHz antes de enviar, então o servidor não precisa do ffmpeg para a demonstração. A página também é servida por `audio2score-server` na rota `/`; para desativá-la, use `A2S_DEMO=0`.
+
 ## Instalação
 
 ```bash
@@ -97,11 +114,13 @@ A2S_TOKEN=segredo A2S_CORS='*' audio2score-server       # exige "Authorization: 
 
 | Rota | Descrição |
 | --- | --- |
+| `GET /` | Página de demonstração (desative com `A2S_DEMO=0`). |
 | `GET /v1/saude` | `{"ok":true,"versao":"1.0.0","motor_altura":"harvest","reconhecimento_letra":true}` |
 | `POST /v1/transcrever` | Corpo = bytes do áudio (qualquer formato), ou JSON `{"audio_base64": "...", ...opções}`. |
 
 Parâmetros de `POST /v1/transcrever`, na query string ou no JSON:
 - `formato`: `json` (padrão), `musicxml`, `midi`, `svg` ou `zip` (os quatro juntos);
+- `incluir=svg,musicxml,midi` (com `formato=json`): devolve também a partitura em SVG, o MusicXML e o MIDI em base64, numa chamada só;
 - `letra`, `reconhecer_letra=1`, `modelo`, `idioma`;
 - `motor`, `bpm`, `compasso=3/4`, `grade`, `acorde_a_cada`, `harmonia`, `detalhe`, `vocalises=1`, `titulo`.
 
@@ -119,7 +138,7 @@ Variáveis de ambiente:
 | `A2S_HOST`, `A2S_PORT` | — | Endereço e porta. |
 | `A2S_FFMPEG` | — | Caminho do ffmpeg. |
 
-Exemplos prontos em `exemplos/`: `curl.sh`, `cliente.py` (biblioteca e HTTP) e `cliente.mjs` (Node 18+ e navegador).
+Exemplos prontos em `exemplos/`: `rodar_demo.py` (demonstração), `curl.sh`, `cliente.py` (biblioteca e HTTP) e `cliente.mjs` (Node 18+ e navegador).
 
 ### Docker
 
@@ -170,7 +189,7 @@ docker run -p 8090:8090 -e A2S_TOKEN=segredo audio2score
 python -m unittest discover -s testes -v
 ```
 
-Os 10 testes usam uma voz sintética com melodia, ritmo e letra conhecidos e conferem: notas, andamento, tom, acordes, letra digitada, palavras com tempo, efeitos vocais, MusicXML válido (duração exata de cada compasso), MIDI, SVG, entrada em 44,1 kHz estéreo e o serviço HTTP.
+Os 10 testes (incluindo a página de demonstração) usam uma voz sintética com melodia, ritmo e letra conhecidos e conferem: notas, andamento, tom, acordes, letra digitada, palavras com tempo, efeitos vocais, MusicXML válido (duração exata de cada compasso), MIDI, SVG, entrada em 44,1 kHz estéreo e o serviço HTTP.
 
 **Limites:**
 - A transcrição é **monofônica**: ela segue a voz ou o instrumento principal. Num áudio com acompanhamento, o acompanhamento entra só na harmonia, pelo cromagrama.

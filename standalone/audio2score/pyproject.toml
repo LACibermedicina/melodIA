@@ -22,3 +22,6 @@ audio2score-server = "audio2score.server:main"
 
 [tool.setuptools]
 packages = ["audio2score"]
+
+[tool.setuptools.package-data]
+audio2score = ["demo.html"]

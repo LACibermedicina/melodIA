@@ -109,6 +109,9 @@ class TestA2S(unittest.TestCase):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             s = json.load(urllib.request.urlopen('http://127.0.0.1:%d/v1/saude' % port)); self.assertTrue(s['ok'])
+            html = urllib.request.urlopen('http://127.0.0.1:%d/' % port).read().decode('utf-8'); self.assertIn('audio2score', html)
+            req = urllib.request.Request('http://127.0.0.1:%d/v1/transcrever?formato=json&incluir=svg,musicxml,midi&motor=yin' % port, data=self.wav, method='POST')
+            d = json.load(urllib.request.urlopen(req, timeout=120)); self.assertTrue(d['svg'].startswith('<svg') and d['musicxml'].startswith('<?xml') and d['midi_base64'])
             req = urllib.request.Request('http://127.0.0.1:%d/v1/transcrever?formato=json&motor=yin' % port, data=self.wav, method='POST')
             d = json.load(urllib.request.urlopen(req, timeout=120)); self.assertEqual(d['tom']['nome'], 'C')
             req = urllib.request.Request('http://127.0.0.1:%d/v1/transcrever?formato=zip&motor=yin' % port, data=self.wav, method='POST')
