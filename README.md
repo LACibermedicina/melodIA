@@ -141,6 +141,15 @@ No app: passo 4 → **🎙 Gerar canto natural** (é disparado sozinho depois de
 
 Na VPS, o deploy instala tudo sozinho: Python isolado em `/opt/melodia-canto/venv`, a voz em `/var/lib/melodia/canto-modelos` e o serviço `melodia-canto`, que só escuta em 127.0.0.1, roda com prioridade baixa e tem teto de 800 MB de memória para não afetar os outros apps. Se a instalação falhar, o site segue com a voz do navegador. O log de cada publicação traz um autoteste ("canta a vida") com o tempo de geração.
 
+## Módulo independente: audio2score (áudio → partitura)
+
+A transcrição de áudio para partitura foi extraída para [`standalone/audio2score/`](standalone/audio2score/), um pacote Python independente do app para integrar com outros sistemas.
+- **Entrada:** áudio de voz cantada ou de instrumento solo.
+- **Saída:** melodia quantizada, letra alinhada, ornamentos, tom, acordes e vozes de piano, em **MusicXML**, **MIDI**, **JSON** ou **SVG**.
+- **Formas de uso:** linha de comando (`audio2score`), biblioteca (`from audio2score import transcribe`) e serviço HTTP (`audio2score-server`, `POST /v1/transcrever`), com Docker.
+- **Dependências:** só numpy e scipy. Os opcionais são pyworld (Harvest), faster-whisper (letra) e ffmpeg (formatos além de WAV).
+- **Testes:** `python -m unittest discover -s standalone/audio2score/testes`.
+
 ## Interface (v10): modo simples, modo avançado e o Epi
 
 - **Modo simples (padrão).** Um prompt único: escreva a letra (ou uma ideia, e a IA escreve a letra) ou solte um áudio de referência, escolha o estilo e clique em **Criar música**. Só com a letra, a melodia é composta pelas sílabas, com as tônicas em notas mais longas (IA quando configurada, compositor local como reserva). Depois de criar, o app abre o editor:

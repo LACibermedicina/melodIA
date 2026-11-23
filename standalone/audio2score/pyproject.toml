@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio2score"
+version = "1.0.0"
+description = "Transcrição de áudio (voz cantada ou instrumento solo) para partitura: melodia, letra alinhada, ornamentos, tom e acordes — MusicXML, MIDI, JSON e SVG."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21", "scipy>=1.7"]
+authors = [{ name = "MelodIA Orquestra" }]
+
+[project.optional-dependencies]
+qualidade = ["pyworld>=0.3"]          # Harvest (WORLD): altura mais estável em voz cantada
+letra = ["faster-whisper>=1,<2"]      # reconhecimento da letra com o tempo de cada palavra
+completo = ["pyworld>=0.3", "faster-whisper>=1,<2"]
+
+[project.scripts]
+audio2score = "audio2score.cli:main"
+audio2score-server = "audio2score.server:main"
+
+[tool.setuptools]
+packages = ["audio2score"]

@@ -1,0 +1,5 @@
+numpy>=1.21
+scipy>=1.7
+# recomendados (opcionais):
+# pyworld>=0.3            altura com o Harvest (WORLD) — melhor para voz cantada
+# faster-whisper>=1,<2    letra reconhecida com o tempo de cada palavra
