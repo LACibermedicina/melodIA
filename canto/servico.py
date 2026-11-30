@@ -79,6 +79,34 @@ def job(b):
             'alignments': bool(getattr(TTS, 'alignments', False)), 'timbre': note, 'gpu': gpu_used, 'gpuError': gpu_err,
             'palavras': {'alinhadas': st['al'], 'silaba_a_silaba': st['fb'], 'exemplos': st['fbw'][-6:]}}
 
+def _a2s():
+    try:
+        import audio2score
+    except ImportError:  # instalado no venv pelo deploy; na falta, usa a cópia do repositório
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'standalone', 'audio2score'))
+        import audio2score
+    return audio2score
+
+
+def transcrever_a2s(x, sr, words, letra, progress):
+    """Mesmo formato de resposta do motor antigo (notas em segundos para o app), com andamento exato e início do compasso 1."""
+    A = _a2s()
+    r = A.transcribe(np.asarray(x, np.float64), sr=sr, words=words or None, lyrics=None if words else (letra or None),
+                     engine='harvest' if pw is not None else 'yin', pw=pw, detail='completo', vocables=True,
+                     progress=lambda f, m: progress(.55 + f * .45, m))
+    d = r.d; notes = []; prev_seg = None
+    for n in d['notas_q']:
+        notes.append({'t': round(float(n['t']), 3), 'd': round(float(n['d']), 3), 'm': int(n['m']), 'mf': n.get('mf'), 'seg': n['seg'],
+                      'first': n['seg'] != prev_seg, 'orn': [o for o in n.get('orn', []) if o != 'grace'], 'grace': [int(g) for g in n.get('grace', [])],
+                      'e': n.get('e'), 's': n.get('s', ''), 'kind': n.get('kind'), 'word': n.get('word', -1), 'wi': bool(n.get('wi')), 'wf': bool(n.get('wf'))})
+        prev_seg = n['seg']
+    st = d['estatisticas']
+    return {'notes': notes, 'bpm': d['andamento'], 'lead': d['inicio_compasso_1_s'], 'tom': d['tom']['nome'], 'tom_pt': d['tom']['nome_pt'],
+            'acordes': [{'tempo': c['tempo'], 'duracao': c['duracao'], 'nome': c['nome'], 'funcao': c['funcao']} for c in d['acordes']],
+            'stats': {'silaba': st['silaba'], 'melisma': st['melisma'], 'efeito': st['efeito'], 'ornamentos': st['ornamentos'], 'silabasCantadas': st['silabas_cantadas']},
+            'motor': 'audio2score ' + A.__version__ + ' (' + d['motor_altura'] + ')'}
+
+
 def job_tr(b):
     """Transcrição de voz cantada: notas + ornamentos + efeitos + letra alinhada no tempo."""
     t0 = time.time(); prog = b.get('progress')
@@ -103,7 +131,13 @@ def job_tr(b):
             asr = 'whisper-' + os.environ.get('CANTO_ASR_MODEL', 'base')
         except Exception as e:
             err = str(e)[:200]; traceback.print_exc()
-    R = transcricao.transcribe_song(pw, x, sr, words, progress)
+    R = None
+    try:  # motor do audio2score: andamento sem deriva, fase do pulso, tempo forte, hiatos, tom e acordes
+        R = transcrever_a2s(x, sr, words, b.get('letra') or '', progress)
+    except Exception:
+        traceback.print_exc()
+    if R is None:
+        R = transcricao.transcribe_song(pw, x, sr, words, progress); R['motor'] = 'canto'
     R.update(words=words, asr=asr, asrError=err, dur=round(len(x) / sr, 2), ms=int((time.time() - t0) * 1000))
     progress(1, 'Pronto')
     return R

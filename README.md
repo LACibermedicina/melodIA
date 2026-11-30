@@ -1,4 +1,22 @@
-# MelodIA Orquestra — pacote 5: voz humanizada e mascote músico
+# MelodIA Orquestra 6.0 — versão final
+
+App de orquestração com **contas de usuário**, **projetos salvos no servidor (SQLite)** e **painel de administração**.
+Sem dependências para instalar: usa apenas o Node.js (versão 22.13 ou superior). Os serviços Python (canto natural e audio2score) são opcionais e instalados pelo deploy.
+
+## O que a versão final reúne
+
+| Área | O que faz |
+| --- | --- |
+| **Criar** | Modo simples com um prompt: letra, ideia (a IA escreve a letra) ou áudio de referência (arquivo, gravação, WhatsApp). Só com a letra, a melodia é composta pelas sílabas tônicas. |
+| **Transcrever o canto** | No servidor, com o motor do audio2score: altura pelo Harvest, sílabas cantadas, notas, ornamentos, letra alinhada (Whisper ou digitada, com alinhamento ótimo), andamento exato, fase do pulso e tempo forte. A IA de contexto revisa o que é sílaba, melisma, ornamento ou efeito vocal. |
+| **Orquestrar** | Harmonia, baixo, arpejos, pad e percussão por estilo; camadas editáveis no piano; timbres. |
+| **Cantar** | Voz humanizada no navegador ou canto natural no servidor (voz neural Piper + vocoder WORLD), seguindo o tempo de cada sílaba. |
+| **Aprender** | Estudos por instrumento (solos, melismas, ornamentos, acompanhamento), prática, captura ao vivo por microfone ou MIDI agregada como ornamentos, e "Aprender mais sobre o tema". |
+| **Exportar** | Mix em WAV/WebM, só a voz, MIDI, partitura em PDF e **partitura editável em MusicXML** (todas as vozes, letra e cifras), projeto .json, capa e publicação na radIA. |
+| **audio2score** | Módulo independente de áudio para partitura (`standalone/audio2score/`). Fica dentro do app em **/audio2score/** (só para usuários logados) e também funciona como biblioteca, linha de comando, serviço HTTP e Docker. |
+| **Interface** | Modo simples, modo avançado (janelas estilo macOS, Dock, minimizadas, partitura no fundo) e modo clássico; Epi, o mascote mariachi em 3D, com guia passo a passo; registro de erros com detalhes para reportar. |
+| **IA** | Vários provedores com failsafe (Claude, Gemini, OpenAI, Pollinations), ativados por `deploy/ativar-ia.sh`. |
+| **Servidor** | Deploy automático pelo GitHub Actions na VPS, com autotestes do canto, da transcrição e do audio2score. |
 
 App de orquestração com **contas de usuário**, **projetos salvos no servidor (SQLite)** e **painel de administração**.
 Sem dependências para instalar: usa apenas o Node.js (versão 22.13 ou superior).

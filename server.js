@@ -5,6 +5,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const { promisify } = require('node:util');
 const { DatabaseSync } = require('node:sqlite');
 const scrypt = promisify(crypto.scrypt), env = process.env;
+const PKG_VERSION = (() => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'package.json'), 'utf8')).version; } catch (e) { return '' } })();
 
 const CFG = {
   port: +env.PORT || 3000,
@@ -300,7 +301,8 @@ async function api(req, res, u, p) {
     const b = await readRaw(req, 40 * 1048576);
     if (b.length < 4000 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE') throw bad(400, 'Envie o trecho em WAV');
     const asr = String((parts[2] || '')) !== 'sem-letra';
-    const sig = sha(Buffer.concat([Buffer.from(CANTO.ver + 'tr2' + (asr ? 'a' : 'n')), b])).slice(0, 40), dir = path.join(CANTO.dir, 'tr'), done = path.join(dir, sig + '.json');
+    let letra = ''; try { letra = decodeURIComponent(String(req.headers['x-letra'] || '')).slice(0, 6000); } catch (e) { }
+    const sig = sha(Buffer.concat([Buffer.from(CANTO.ver + 'tr3' + (asr ? 'a' : 'n') + letra), b])).slice(0, 40), dir = path.join(CANTO.dir, 'tr'), done = path.join(dir, sig + '.json');
     if (fs.existsSync(done)) return send(res, 200, { id: sig, status: 'done', result: JSON.parse(fs.readFileSync(done, 'utf8')) });
     if (!CJOBS.has(sig)) {
       const wav = path.join(dir, sig + '.wav'); fs.writeFileSync(wav, b);
@@ -308,7 +310,7 @@ async function api(req, res, u, p) {
       cantoChain = cantoChain.then(async () => {
         rec.status = 'running';
         try {
-          const r = await cantoCall('POST', '/transcrever', { wav, asr, progress: path.join(CANTO.dir, 'out', sig + '.progress') }, 20 * 60000);
+          const r = await cantoCall('POST', '/transcrever', { wav, asr, letra, progress: path.join(CANTO.dir, 'out', sig + '.progress') }, 20 * 60000);
           fs.writeFileSync(done, JSON.stringify(r)); rec.status = 'done'; rec.result = r; audit(cu.id, 'transcrever', sig + ' ' + r.ms + 'ms ' + (r.words || []).length + ' palavras');
         } catch (e) { rec.status = 'error'; rec.error = e.message; }
         fs.rmSync(wav, { force: true }); fs.rmSync(path.join(CANTO.dir, 'out', sig + '.progress'), { force: true });
@@ -342,7 +344,7 @@ async function api(req, res, u, p) {
   }
   if (a === 'ai' && m === 'POST') { const au = auth(req); if (!au) throw bad(401, 'Sessão expirada. Entre novamente.'); return await askAI(req, res, au, body); }
 
-  if (a === 'status' && m === 'GET') return send(res, 200, { needsSetup: Q('SELECT COUNT(*) c FROM users').get().c === 0, allowSignup: CFG.signup, transcribe: !!CFG.tr.key, ai: AI_LIST.length > 0, aiProviders: AI_LIST.map(A => A.url.includes('pollinations') ? 'pollinations' : A.provider), canto: !!CANTO.port });
+  if (a === 'status' && m === 'GET') return send(res, 200, { needsSetup: Q('SELECT COUNT(*) c FROM users').get().c === 0, allowSignup: CFG.signup, transcribe: !!CFG.tr.key, ai: AI_LIST.length > 0, aiProviders: AI_LIST.map(A => A.url.includes('pollinations') ? 'pollinations' : A.provider), canto: !!CANTO.port, a2s: !!(+env.A2S_PORT), versao: PKG_VERSION });
   if (a === 'canto') return await cantoApi(req, res, auth(req), parts, m, body);
 
   if (a === 'register' && m === 'POST') {
