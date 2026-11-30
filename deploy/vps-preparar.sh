@@ -170,6 +170,36 @@ else
   av "Canto natural não ficou pronto: o app segue com a voz do navegador (veja os erros acima)."
   sed -i '/^CANTO_PORT=/d' "$ENVC"; systemctl disable --now melodia-canto >/dev/null 2>&1 || true
 fi
+
+# ---------- audio2score: módulo de áudio para partitura, com demonstração em /audio2score/ (usa o mesmo venv do canto)
+a2s_instalar(){
+  [ "$CANTO_OK" = 1 ] && [ -d "$APP_DIR/standalone/audio2score" ] || return 1
+  "$CANTO_VENV/bin/pip" install -q --no-deps --force-reinstall "$APP_DIR/standalone/audio2score" >/tmp/melodia-a2s.log 2>&1 || { tail -5 /tmp/melodia-a2s.log; return 1; }
+  [ -n "$(lerenv A2S_PORT)" ] || gravar A2S_PORT "$(livre_a_partir 3300)"
+  sed -e "s#__DIR__#$APP_DIR#g" -e "s#__USER__#$APP_USER#g" -e "s#__VENV__#$CANTO_VENV#g" -e "s#__DATA__#$DATA_DIR#g" -e "s#__PORT__#$(lerenv A2S_PORT)#g" \
+    "$APP_DIR/deploy/melodia-a2s.service" > /etc/systemd/system/melodia-a2s.service
+  systemctl daemon-reload; systemctl enable melodia-a2s >/dev/null 2>&1; systemctl restart melodia-a2s
+  for i in $(seq 1 30); do curl -fsS --max-time 2 "http://127.0.0.1:$(lerenv A2S_PORT)/v1/saude" >/dev/null 2>&1 && return 0; sleep 2; done
+  journalctl -u melodia-a2s -n 20 --no-pager || true; return 1
+}
+if a2s_instalar; then
+  ok "audio2score ativo em 127.0.0.1:$(lerenv A2S_PORT) (demonstração em /audio2score/): $(curl -fsS "http://127.0.0.1:$(lerenv A2S_PORT)/v1/saude")"
+  # autoteste: um "dó-ré-mi" sintetizado precisa voltar como notas
+  python3 - "$(lerenv A2S_PORT)" <<'PYA2S' || av "Autoteste do audio2score falhou"
+import io, json, math, struct, sys, urllib.request, wave
+fs = 16000; x = []
+for m in (60, 62, 64, 65, 67, 67, 69, 67):
+    f = 440 * 2 ** ((m - 69) / 12); x += [0] * 700 + [int(8000 * math.sin(2 * math.pi * f * i / fs)) for i in range(int(.45 * fs))]
+b = io.BytesIO(); w = wave.open(b, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(fs); w.writeframes(struct.pack('<%dh' % len(x), *x)); w.close()
+r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%s/v1/transcrever' % sys.argv[1], data=b.getvalue(), method='POST'), timeout=120)
+d = json.load(r); notas = [n['nota'] for n in d['notas']]
+print('  autoteste audio2score: %s · %s · %s' % (d['tom']['nome_pt'], ' '.join(notas), ' '.join(c['nome'] for c in d['acordes'])))
+sys.exit(0 if notas[:3] == ['C4', 'D4', 'E4'] else 1)
+PYA2S
+else
+  av "audio2score não ficou pronto (a demonstração /audio2score/ fica indisponível)."
+  sed -i '/^A2S_PORT=/d' "$ENVC"; systemctl disable --now melodia-a2s >/dev/null 2>&1 || true
+fi
 free -m | awk 'NR==2{print "RAM livre agora: "$7" MB"}'
 
 # ---------- 3) teste rápido e serviço ----------

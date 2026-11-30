@@ -84,7 +84,7 @@ jobs:
           rsync -az --stats \
             --exclude '.env' --exclude 'data/' --exclude '__pycache__/' --exclude 'canto/modelos/' --exclude 'node_modules/' --exclude '.DS_Store' \
             -e "ssh -i $HOME/.ssh/vps -p $PORTA_SSH" \
-            server.js backup.js schema.sql package.json .env.example public test deploy canto "$USUARIO@$HOST:$PASTA/" | tail -8
+            server.js backup.js schema.sql package.json .env.example public test deploy canto standalone "$USUARIO@$HOST:$PASTA/" | tail -8
 
       - name: Enviar chaves (se o segredo MELODIA_ENV existir)
         env:

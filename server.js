@@ -500,6 +500,33 @@ function serveStatic(req, res, p) {
   });
 }
 
+/* audio2score (áudio → partitura): demonstração e API em /audio2score/, só para usuários logados */
+function a2sProxy(req, res, u) {
+  if (u.pathname === '/audio2score') { res.writeHead(302, { Location: '/audio2score/' + u.search }); return res.end(); }
+  const port = +(env.A2S_PORT || 0);
+  const cu = auth(req);
+  if (!cu) {
+    if (req.method === 'GET' && (u.pathname === '/audio2score/' || u.pathname === '/audio2score/demo')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>audio2score</title><body style="font:16px system-ui;background:#f6f1ea;color:#221c17;display:grid;place-items:center;min-height:90vh;margin:0"><div style="max-width:440px;text-align:center;padding:24px"><h1 style="font-size:22px">audio2score · áudio para partitura</h1><p>Entre no MelodIA para usar a demonstração.</p><p><a href="/" style="display:inline-block;background:#d9532b;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">Entrar no MelodIA</a></p><p style="color:#7b7068;font-size:13px">Depois de entrar, volte para melodia.m3d.pro/audio2score/</p></div>');
+    }
+    return send(res, 401, { erro: 'Entre no MelodIA para usar o audio2score' });
+  }
+  if (!port) return send(res, 503, { erro: 'audio2score não está instalado neste servidor' });
+  if (req.method === 'POST') limit('a2s:' + cu.id, 40);
+  const path_ = u.pathname.slice('/audio2score'.length) + u.search;
+  const h = { 'content-type': req.headers['content-type'] || 'application/octet-stream' };
+  if (req.headers['content-length']) h['content-length'] = req.headers['content-length'];
+  const pr = http.request({ host: '127.0.0.1', port, path: path_, method: req.method, headers: h, timeout: 15 * 60e3 }, (pres) => {
+    const out = { 'Cache-Control': 'no-store' };
+    for (const k of ['content-type', 'content-length', 'content-disposition']) if (pres.headers[k]) out[k] = pres.headers[k];
+    res.writeHead(pres.statusCode, out); pres.pipe(res);
+  });
+  pr.on('timeout', () => pr.destroy(new Error('tempo esgotado')));
+  pr.on('error', (e) => { if (!res.headersSent) send(res, 502, { erro: 'audio2score indisponível: ' + e.message }); else res.end(); });
+  if (req.method === 'POST') { audit(cu.id, 'audio2score', String(req.headers['content-length'] || 0) + ' bytes'); req.pipe(pr); } else pr.end();
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x');
@@ -507,6 +534,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('X-Frame-Options', u.pathname === '/epi3d.html' ? 'SAMEORIGIN' : 'DENY');   // o Epi 3D é embutido só pelo próprio app
     res.setHeader('Referrer-Policy', 'no-referrer');
     if (u.pathname.startsWith('/api/')) return await api(req, res, u, u.pathname);
+    if (u.pathname === '/audio2score' || u.pathname.startsWith('/audio2score/')) return a2sProxy(req, res, u);
     return serveStatic(req, res, u.pathname);
   } catch (e) {
     if (e.http) return send(res, e.http, { error: e.message });

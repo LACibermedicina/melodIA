@@ -43,7 +43,7 @@ pre{background:#221c17;color:#f6efe6;border-radius:10px;padding:12px;font-size:1
 <header>
   <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#221c17"/><path d="M6 20h20M6 16h20M6 12h20" stroke="#6b615a" stroke-width="1"/><ellipse cx="12" cy="20" rx="3" ry="2.2" fill="#ffb14a" transform="rotate(-20 12 20)"/><path d="M14.6 19.5V9" stroke="#ffb14a" stroke-width="1.6"/><ellipse cx="21" cy="16" rx="3" ry="2.2" fill="#d9532b" transform="rotate(-20 21 16)"/><path d="M23.6 15.5V6" stroke="#d9532b" stroke-width="1.6"/></svg>
   <h1><b>audio2score</b> · áudio para partitura</h1><span class="sp"></span>
-  <span class="pill" id="st">conectando…</span>
+  <a id="voltar" class="pill hide" href="/" style="text-decoration:none">← MelodIA</a><span class="pill" id="st">conectando…</span>
 </header>
 <main>
   <section class="card" aria-labelledby="h-in">
@@ -109,6 +109,7 @@ const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 const msg = (t, k) => { const m = $('#msg'); m.textContent = t; m.className = 'msg ' + (k || ''); };
 const token = () => $('#token').value.trim() || localStorage.getItem('a2s.token') || '';
 
+if (location.pathname.startsWith('/audio2score/')) $('#voltar').classList.remove('hide');
 // estado do serviço
 fetch('v1/saude').then((r) => r.json()).then((h) => {
   health = h; const s = $('#st'); s.className = 'pill ok';

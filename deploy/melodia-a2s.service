@@ -1,0 +1,26 @@
+[Unit]
+Description=MelodIA Orquestra - audio2score (áudio para partitura, demonstração em /audio2score/)
+After=network.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__DIR__/standalone/audio2score
+Environment=OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 HF_HOME=__DATA__/canto-modelos/hf XDG_CACHE_HOME=__DATA__/canto-modelos/cache
+Environment=A2S_HOST=127.0.0.1 A2S_PORT=__PORT__ A2S_MODELS=__DATA__/canto-modelos/whisper A2S_SIMULTANEOS=1 A2S_MAX_MB=40
+ExecStart=__VENV__/bin/python -m audio2score.server
+Restart=always
+RestartSec=5
+# VPS compartilhada: cede CPU e tem teto de memória (o Whisper só carrega quando pedem a letra e sai após 10 min parado)
+Nice=12
+CPUWeight=30
+MemoryHigh=600M
+MemoryMax=750M
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=__DATA__
+
+[Install]
+WantedBy=multi-user.target

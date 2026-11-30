@@ -114,6 +114,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     print('audio2score %s em http://%s:%d  (motor %s, letra %s, token %s)' % (__version__, a.host, a.porta, 'harvest' if _pyworld() else 'yin',
           'sim' if asr.available() else 'não', 'sim' if TOKEN else 'não'), flush=True)
+    def _idle():  # libera o Whisper da memória depois de 10 min sem uso
+        while True:
+            time.sleep(60)
+            try: asr.whisper_idle(600)
+            except Exception: pass
+    threading.Thread(target=_idle, daemon=True).start()
     ThreadingHTTPServer((a.host, a.porta), H).serve_forever()
 
 
