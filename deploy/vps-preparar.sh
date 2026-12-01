@@ -189,7 +189,7 @@ if a2s_instalar; then
 import io, json, math, struct, sys, urllib.request, wave
 fs = 16000; x = []
 for m in (60, 62, 64, 65, 67, 67, 69, 67):
-    f = 440 * 2 ** ((m - 69) / 12); x += [0] * 700 + [int(8000 * math.sin(2 * math.pi * f * i / fs)) for i in range(int(.45 * fs))]
+    f = 440 * 2 ** ((m - 69) / 12); x += [0] * 700 + [int(6000 * sum(a * math.sin(k * 2 * math.pi * f * i / fs) for k, a in ((1, 1), (2, .5), (3, .3)))) for i in range(int(.45 * fs))]
 b = io.BytesIO(); w = wave.open(b, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(fs); w.writeframes(struct.pack('<%dh' % len(x), *x)); w.close()
 r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:%s/v1/transcrever' % sys.argv[1], data=b.getvalue(), method='POST'), timeout=120)
 d = json.load(r); notas = [n['nota'] for n in d['notas']]

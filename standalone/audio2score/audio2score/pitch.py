@@ -72,6 +72,17 @@ def track(x, fs, engine='auto', fmin=65.0, fmax=1000.0, pw=None):
     if pw is not None and engine != 'yin':
         f0, t = pw.harvest(x, fs, f0_floor=fmin, f0_ceil=fmax, frame_period=HOP)
         name = 'harvest'
+        if engine == 'auto':
+            # o Harvest falha com sons sem harmônicos (seno puro, alguns sintetizadores): se achou altura em pouco
+            # do trecho com som (voz real fica perto de 100%), mede de novo com o YIN e fica com o resultado mais completo
+            hop = int(round(fs * HOP / 1000)); nn = len(f0)
+            fr = np.pad(x, (0, max(0, nn * hop - len(x))))[:nn * hop].reshape(nn, hop)
+            e = 20 * np.log10(np.sqrt(np.mean(fr ** 2, axis=1) + 1e-12) + 1e-9); loud = e > np.percentile(e, 92) - 30
+            if loud.sum() > 20 and (f0[loud] > 0).mean() < .7:   # voz real fica perto de 100%
+                fy, _, _ = yin(x, fs, fmin, fmax)
+                fy = fy[:nn] if len(fy) >= nn else np.pad(fy, (0, nn - len(fy)))
+                if (fy[loud] > 0).sum() > (f0[loud] > 0).sum() * 1.3:
+                    f0, name = fy, 'yin (reserva do harvest)'
     else:
         f0, t, _ = yin(x, fs, fmin, fmax)
         name = 'yin'
