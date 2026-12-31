@@ -82,6 +82,17 @@ const proj = n => ({ name: n, data: { tracks: [{ id: 'mel', notes: [] }], bpm: 1
     r = await stray.call('GET', '/api/radia/' + rid); ok(r.s === 200 && r.j.post.data.tracks.length === 1, 'abre uma publicação');
     const other = new Client(); await other.call('POST', '/api/login', { email: 'ana@exemplo.com', password: 'nova-senha-123' });
     r = await stray.call('DELETE', '/api/radia/' + rid); ok(r.s === 200, 'dono exclui a própria publicação');
+    const st = await new Client().call('GET', '/api/status'); ok(st.j.guest === true && st.j.guestHours > 0, 'status anuncia a entrada de visitante');
+    const vis = new Client(); r = await vis.call('POST', '/api/guest'); ok(r.s === 201 && r.j.user.guest === true && r.j.user.email === '', 'visitante entra sem cadastro');
+    r = await vis.call('GET', '/api/me'); ok(r.s === 200 && r.j.user.guest && r.j.guestHours > 0, 'sessão de visitante funciona');
+    r = await vis.call('PUT', '/api/projects/visit123', { name: 'Teste', data: { tracks: [] } }); ok(r.s === 200, 'visitante salva projeto');
+    r = await vis.call('POST', '/api/radia', { title: 'x', lat: 1, lon: 1, data: { tracks: [] } }); ok(r.s === 403, 'visitante não publica na radIA');
+    r = await vis.call('POST', '/api/me/password', { current: 'a', next: 'abcdefgh1' }); ok(r.s === 403, 'visitante não tem senha');
+    r = await vis.call('GET', '/api/admin/users'); ok(r.s === 403, 'visitante não acessa administração');
+    const adm2 = new Client(); await adm2.call('POST', '/api/login', { email: 'ana@exemplo.com', password: 'nova-senha-123' });
+    r = await adm2.call('GET', '/api/admin/users'); ok(r.s === 200 && r.j.users.some(x => x.guest === 1), 'administrador vê visitantes');
+    r = await vis.call('POST', '/api/logout'); r = await vis.call('GET', '/api/me'); ok(r.s === 401, 'sair encerra o visitante');
+    r = await adm2.call('GET', '/api/admin/users'); ok(r.s === 200 && !r.j.users.some(x => x.guest === 1), 'sair apaga a conta de visitante');
     r = await adm.call('POST', '/api/logout'); r = await adm.call('GET', '/api/me'); ok(r.s === 401, 'logout encerra a sessão');
     const h = await fetch(BASE + '/'); ok(h.status === 200 || h.status === 404, 'servidor entrega arquivos estáticos');
     const t = await fetch(BASE + '/..%2f..%2fserver.js'); ok(t.status !== 200, 'bloqueia acesso fora da pasta pública');

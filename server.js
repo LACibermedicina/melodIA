@@ -13,6 +13,9 @@ const CFG = {
   data: env.DATA_DIR || path.join(__dirname, 'data'),
   days: +env.SESSION_DAYS || 7,
   signup: env.ALLOW_SIGNUP === 'true',
+  guest: env.ALLOW_GUEST !== 'false',
+  guestHours: Math.max(1, Math.min(168, +env.GUEST_HOURS || 24)),
+  guestMax: +env.GUEST_MAX || 200,
   secure: env.COOKIE_SECURE === 'true',
   maxBody: (+env.MAX_BODY_MB || 10) * 1048576,
   tr: {
@@ -71,12 +74,16 @@ const PUB = path.join(__dirname, 'public');
 fs.mkdirSync(CFG.data, { recursive: true });
 const db = new DatabaseSync(path.join(CFG.data, 'melodia.db'));
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+/* migração: contas de visitante (entrada sem cadastro para testar) */
+if (!db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'guest')) db.exec('ALTER TABLE users ADD COLUMN guest INTEGER NOT NULL DEFAULT 0');
 const Q = sql => db.prepare(sql);
 
 /* ---------- utilidades ---------- */
 const bad = (code, msg) => Object.assign(new Error(msg), { http: code });
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const pub = u => ({ id: u.id, name: u.name, email: u.guest ? '' : u.email, role: u.role, guest: !!u.guest });
+/* visitantes têm cotas menores nas funções pesadas */
+const gl = (u, n) => (u && u.guest ? Math.max(2, Math.ceil(n / 5)) : n);
 function send(res, code, obj, headers) {
   res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers || {}));
   res.end(JSON.stringify(obj));
@@ -104,7 +111,7 @@ function readRaw(req, max) {
 }
 async function transcribe(req, res, user) {
   if (!CFG.tr.key) throw bad(501, 'A transcrição no servidor não está configurada');
-  limit('tr|' + user.id, 30);
+  limit('tr|' + user.id, gl(user, 30));
   const wav = await readRaw(req, CFG.tr.max);
   if (wav.length < 1000 || wav.toString('latin1', 0, 4) !== 'RIFF') throw bad(400, 'Envie um arquivo WAV válido');
   const bd = '----melodia' + crypto.randomBytes(12).toString('hex'), parts = [];
@@ -123,7 +130,7 @@ async function transcribe(req, res, user) {
 
 async function askAI(req, res, user, body) {
   if (!AI_LIST.length) throw bad(501, 'A IA no servidor não está configurada');
-  limit('ai|' + user.id, 60);
+  limit('ai|' + user.id, gl(user, 60));
   const prompt = String(body.prompt || '').slice(0, 12000); if (!prompt) throw bad(400, 'Escreva o pedido para a IA');
   const system = String(body.system || '').slice(0, 4000), max = Math.min(+body.max_tokens || 1500, 4000);
   /* provedores que falharam há menos de 5 min vão para o fim da fila */
@@ -164,14 +171,15 @@ async function checkPw(pw, stored) {
   const key = await scrypt(pw, Buffer.from(s, 'hex'), 64), exp = Buffer.from(k, 'hex');
   return key.length === exp.length && crypto.timingSafeEqual(key, exp);
 }
-function startSession(res, userId, ip) {
+function startSession(res, userId, ip, hours) {
   const token = crypto.randomBytes(32).toString('hex');
-  Q('INSERT INTO sessions(token_hash,user_id,expires_at,ip) VALUES(?,?,?,?)').run(sha(token), userId, Date.now() + CFG.days * 864e5, ip || null);
-  return 'mo_sid=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + CFG.days * 86400 + (CFG.secure ? '; Secure' : '');
+  const secs = Math.round(hours ? hours * 3600 : CFG.days * 86400);
+  Q('INSERT INTO sessions(token_hash,user_id,expires_at,ip) VALUES(?,?,?,?)').run(sha(token), userId, Date.now() + secs * 1000, ip || null);
+  return 'mo_sid=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + secs + (CFG.secure ? '; Secure' : '');
 }
 function auth(req) {
   const t = cookie(req, 'mo_sid'); if (!t) return null;
-  const r = Q('SELECT u.id,u.name,u.email,u.role,u.active,s.token_hash th,s.expires_at ex,u.last_login FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha(t));
+  const r = Q('SELECT u.id,u.name,u.email,u.role,u.active,u.guest,s.token_hash th,s.expires_at ex,u.last_login FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').get(sha(t));
   return r && r.active && r.ex > Date.now() ? r : null;
 }
 const tries = new Map();
@@ -180,8 +188,15 @@ function limit(key, max = 8) {
   if (a.length >= max) throw bad(429, 'Muitas tentativas. Aguarde alguns minutos.');
   a.push(now); tries.set(key, a);
 }
-setInterval(() => { Q('DELETE FROM sessions WHERE expires_at<?').run(Date.now()); tries.clear(); }, 3600e3).unref();
-Q('DELETE FROM sessions WHERE expires_at<?').run(Date.now());
+function dropUser(id) { Q('DELETE FROM users WHERE id=?').run(id); try { fs.rmSync(path.join(CFG.data, 'canto', 'refs', String(id)), { recursive: true, force: true }); } catch (e) { } }
+/* visitantes expiram: a conta e os testes somem depois de GUEST_HOURS */
+function sweepGuests() {
+  const old = Q("SELECT id FROM users WHERE guest=1 AND created_at < datetime('now', ?)").all('-' + CFG.guestHours + ' hours');
+  for (const r of old) dropUser(r.id);
+  return old.length;
+}
+setInterval(() => { Q('DELETE FROM sessions WHERE expires_at<?').run(Date.now()); sweepGuests(); tries.clear(); }, 3600e3).unref();
+Q('DELETE FROM sessions WHERE expires_at<?').run(Date.now()); sweepGuests();
 
 /* ---------- validação ---------- */
 function cleanName(v) { const s = String(v ?? '').trim(); if (!s || s.length > 80) throw bad(400, 'Informe um nome de até 80 caracteres'); return s; }
@@ -235,6 +250,7 @@ async function cantoApi(req, res, user, parts, m, body) {
     if (m === 'GET') return send(res, 200, { exists: fs.existsSync(f) });
   }
   if (parts[1] === 'jobs' && m === 'POST') {
+    if (user.guest) limit('cj:' + user.id, 12);
     if (!Array.isArray(body.lines) || !body.lines.length || body.lines.length > 2) throw bad(400, 'Linhas vocais inválidas');
     const lines = body.lines.map(l => ({ id: l.id === 'harm' ? 'harm' : 'lead', notes: cleanNotes(l.notes), alpha: Math.max(.8, Math.min(1.25, +l.alpha || 1)) }));
     if (!lines[0].notes.length) throw bad(400, 'Gere a voz na melodia antes do canto natural');
@@ -297,7 +313,7 @@ async function api(req, res, u, p) {
   if (a === 'canto' && parts[1] === 'transcrever' && m === 'POST') {
     const cu = auth(req); if (!cu) throw bad(401, 'Sessão expirada. Entre novamente.');
     if (!CANTO.port) throw bad(503, 'Transcrição de canto não instalada neste servidor');
-    limit('trc:' + cu.id, 20);
+    limit('trc:' + cu.id, gl(cu, 20));
     const b = await readRaw(req, 40 * 1048576);
     if (b.length < 4000 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE') throw bad(400, 'Envie o trecho em WAV');
     const asr = String((parts[2] || '')) !== 'sem-letra';
@@ -322,7 +338,7 @@ async function api(req, res, u, p) {
   if (a === 'canto' && parts[1] === 'ref' && m === 'POST') {
     const cu = auth(req); if (!cu) throw bad(401, 'Sessão expirada. Entre novamente.');
     if (!PID.test(parts[2] || '')) throw bad(400, 'Voz inválida');
-    limit('ref:' + cu.id, 30);
+    limit('ref:' + cu.id, gl(cu, 30));
     const b = await readRaw(req, 6 * 1048576);
     if (b.length < 2000 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE') throw bad(400, 'Envie a amostra da voz em WAV');
     const f = refPath(cu.id, parts[2]); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b);
@@ -344,7 +360,7 @@ async function api(req, res, u, p) {
   }
   if (a === 'ai' && m === 'POST') { const au = auth(req); if (!au) throw bad(401, 'Sessão expirada. Entre novamente.'); return await askAI(req, res, au, body); }
 
-  if (a === 'status' && m === 'GET') return send(res, 200, { needsSetup: Q('SELECT COUNT(*) c FROM users').get().c === 0, allowSignup: CFG.signup, transcribe: !!CFG.tr.key, ai: AI_LIST.length > 0, aiProviders: AI_LIST.map(A => A.url.includes('pollinations') ? 'pollinations' : A.provider), canto: !!CANTO.port, a2s: !!(+env.A2S_PORT), versao: PKG_VERSION });
+  if (a === 'status' && m === 'GET') return send(res, 200, { needsSetup: Q('SELECT COUNT(*) c FROM users').get().c === 0, allowSignup: CFG.signup, guest: CFG.guest, guestHours: CFG.guestHours, transcribe: !!CFG.tr.key, ai: AI_LIST.length > 0, aiProviders: AI_LIST.map(A => A.url.includes('pollinations') ? 'pollinations' : A.provider), canto: !!CANTO.port, a2s: !!(+env.A2S_PORT), versao: PKG_VERSION });
   if (a === 'canto') return await cantoApi(req, res, auth(req), parts, m, body);
 
   if (a === 'register' && m === 'POST') {
@@ -354,6 +370,19 @@ async function api(req, res, u, p) {
     const user = await createUser(body, n === 0 ? 'admin' : 'user');
     audit(user.id, n === 0 ? 'setup.admin' : 'user.register', user.email);
     return send(res, 201, { user }, { 'Set-Cookie': startSession(res, user.id, ip) });
+  }
+  if (a === 'guest' && m === 'POST') {
+    if (!CFG.guest) throw bad(403, 'A entrada de visitante está desativada neste servidor.');
+    if (Q('SELECT COUNT(*) c FROM users').get().c === 0) throw bad(409, 'Crie primeiro a conta de administrador.');
+    limit('guest|' + ip, 6);
+    sweepGuests();
+    if (Q('SELECT COUNT(*) c FROM users WHERE guest=1').get().c >= CFG.guestMax) throw bad(503, 'Muitos visitantes agora. Tente de novo mais tarde.');
+    const tag = crypto.randomBytes(6).toString('hex');
+    const r = Q("INSERT INTO users(name,email,pass_hash,role,guest) VALUES(?,?,?,'user',1)").run('Visitante ' + tag.slice(0, 4).toUpperCase(), 'visitante-' + tag + '@convidado.invalid', '!' + crypto.randomBytes(24).toString('hex'));
+    const row = Q('SELECT id,name,email,role,guest FROM users WHERE id=?').get(Number(r.lastInsertRowid));
+    Q("UPDATE users SET last_login=datetime('now') WHERE id=?").run(row.id);
+    audit(row.id, 'guest.start', ip);
+    return send(res, 201, { user: pub(row), hours: CFG.guestHours }, { 'Set-Cookie': startSession(res, row.id, ip, CFG.guestHours) });
   }
   if (a === 'login' && m === 'POST') {
     const email = String(body.email || '').trim().toLowerCase(); limit(ip + '|' + email);
@@ -370,13 +399,35 @@ async function api(req, res, u, p) {
   if (!user) throw bad(401, 'Sessão expirada. Entre novamente.');
 
   if (a === 'logout' && m === 'POST') {
-    Q('DELETE FROM sessions WHERE token_hash=?').run(user.th);
+    if (user.guest) { audit(user.id, 'guest.end'); dropUser(user.id); }
+    else Q('DELETE FROM sessions WHERE token_hash=?').run(user.th);
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'mo_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
   }
-  if (a === 'me' && parts.length === 1 && m === 'GET') return send(res, 200, { user: { ...pub(user), last_login: user.last_login } });
+  if (a === 'me' && parts.length === 1 && m === 'GET') return send(res, 200, { user: { ...pub(user), last_login: user.last_login }, guestHours: user.guest ? CFG.guestHours : undefined });
   if (a === 'me' && parts[1] === 'logout-all' && m === 'POST') {
     Q('DELETE FROM sessions WHERE user_id=?').run(user.id); audit(user.id, 'logout.all');
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'mo_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+  }
+  if (a === 'me' && parts[1] === 'converter' && m === 'POST') {
+    if (!user.guest) throw bad(400, 'Você já tem uma conta.');
+    if (!CFG.signup) throw bad(403, 'O cadastro aberto está desativado. Peça uma conta a um administrador.');
+    limit('reg|' + ip);
+    const name = cleanName(body.name), email = cleanEmail(body.email), pw = cleanPw(body.password);
+    if (Q('SELECT 1 x FROM users WHERE email=?').get(email)) throw bad(409, 'Este e-mail já está cadastrado');
+    Q('UPDATE users SET name=?,email=?,pass_hash=?,guest=0 WHERE id=?').run(name, email, await hashPw(pw), user.id);
+    Q('DELETE FROM sessions WHERE user_id=?').run(user.id);
+    audit(user.id, 'guest.convert', email);
+    const row = Q('SELECT id,name,email,role,guest FROM users WHERE id=?').get(user.id);
+    return send(res, 200, { user: pub(row) }, { 'Set-Cookie': startSession(res, row.id, ip) });
+  }
+  /* o que um visitante não pode fazer */
+  if (user.guest) {
+    if (a === 'me' && parts[1] === 'password') throw bad(403, 'Visitantes não têm senha. Crie uma conta para isso.');
+    if (a === 'radia' && m === 'POST' && !parts[1]) throw bad(403, 'Visitantes não podem publicar na radIA. Crie uma conta para publicar.');
+    if (a === 'projects' && m === 'PUT' && parts[1] && PID.test(parts[1]) && !Q('SELECT 1 x FROM projects WHERE id=?').get(parts[1])) {
+      if (Q('SELECT COUNT(*) c FROM projects WHERE owner_id=?').get(user.id).c >= 15) throw bad(403, 'Visitantes podem guardar até 15 projetos.');
+    }
+    if (a === 'projects' && m === 'PUT' && JSON.stringify(body.data || {}).length > 2 * 1048576) throw bad(413, 'Projeto grande demais para a conta de visitante.');
   }
   if (a === 'me' && parts[1] === 'password' && m === 'POST') {
     const row = Q('SELECT pass_hash FROM users WHERE id=?').get(user.id);
@@ -455,7 +506,7 @@ async function api(req, res, u, p) {
     if (user.role !== 'admin') throw bad(403, 'Apenas administradores');
     const what = parts[1], id = parts[2] ? +parts[2] : null;
     if (what === 'users' && !id && m === 'GET')
-      return send(res, 200, { users: Q('SELECT u.id,u.name,u.email,u.role,u.active,u.created_at,u.last_login,(SELECT COUNT(*) FROM projects WHERE owner_id=u.id) projects FROM users u ORDER BY u.id').all() });
+      return send(res, 200, { users: Q('SELECT u.id,u.name,u.email,u.role,u.active,u.guest,u.created_at,u.last_login,(SELECT COUNT(*) FROM projects WHERE owner_id=u.id) projects FROM users u ORDER BY u.id').all() });
     if (what === 'users' && !id && m === 'POST') {
       const nu = await createUser(body, body.role === 'admin' ? 'admin' : 'user'); audit(user.id, 'user.create', nu.email);
       return send(res, 201, { user: nu });
@@ -515,7 +566,7 @@ function a2sProxy(req, res, u) {
     return send(res, 401, { erro: 'Entre no MelodIA para usar o audio2score' });
   }
   if (!port) return send(res, 503, { erro: 'audio2score não está instalado neste servidor' });
-  if (req.method === 'POST') limit('a2s:' + cu.id, 40);
+  if (req.method === 'POST') limit('a2s:' + cu.id, gl(cu, 40));
   const path_ = u.pathname.slice('/audio2score'.length) + u.search;
   const h = { 'content-type': req.headers['content-type'] || 'application/octet-stream' };
   if (req.headers['content-length']) h['content-length'] = req.headers['content-length'];

@@ -205,6 +205,10 @@ header h1{white-space:nowrap}@media (max-width:1280px){.hdn{display:none}}
 .mtw{display:flex;gap:8px;align-items:center;margin:0 0 6px}.mt{flex:1;height:6px;background:var(--ln);border-radius:4px;overflow:hidden}.mt i{display:block;height:100%;width:0;transition:width .3s,background .3s;background:var(--hot)}
 .mt.s3 i{background:#E0A400}.mt.s4 i{background:var(--ok)}
 .aerr{color:var(--hot);min-height:20px;margin:6px 0;font-size:13px}
+#aGuest{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1.5px dashed var(--br);background:transparent;color:var(--br);font-weight:700;font-size:14px;cursor:pointer;transition:background .15s}#aGuest:hover{background:rgba(224,89,42,.08)}#aGuest[disabled]{opacity:.6;pointer-events:none}
+#aGw .mut{font-size:12px;margin:6px 0 0;text-align:center}
+#gstBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 20px);padding:7px 8px 7px 14px;border-radius:999px;background:rgba(20,16,32,.92);color:#fff;font-size:13px;box-shadow:0 8px 24px -10px rgba(0,0,0,.6),0 0 0 1px rgba(255,180,80,.35)}#gstBar button{border:0;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;background:var(--br);color:#fff}#gstBar button.x{background:transparent;color:#ccc;padding:5px 8px}
+#gcF{display:grid;gap:8px}
 #aGo{position:relative;width:100%;padding:11px;border:0;border-radius:10px;background:var(--br);color:#fff;font-weight:700;font-size:15px;box-shadow:0 10px 20px -10px rgba(224,89,42,.9);transition:transform .15s,box-shadow .15s}
 #aGo:hover{transform:translateY(-2px)}
 #aGo .spn{display:none;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin-left:8px;vertical-align:-2px}
@@ -518,6 +522,7 @@ background:radial-gradient(60% 90% at 14% 100%,rgba(255,214,170,.75),rgba(255,21
 <p id="aE" role="alert" class="aerr"></p>
 <button id="aGo" class="wide" type="submit"><span class="lbl">Entrar</span><span class="spn" aria-hidden="true"></span></button>
 </form>
+<div id="aGw" hidden><button type="button" id="aGuest">🎟️ Entrar sem conta (testar)</button><p class="mut" id="aGx"></p></div>
 <p class="or"><span>ou toque um instrumento</span></p>
 <div class="inst"><button type="button" data-play="violino" aria-label="Tocar violino">🎻</button><button type="button" data-play="clarinete" aria-label="Tocar clarinete">🎷</button><button type="button" data-play="drums" aria-label="Tocar bateria">🥁</button><button type="button" data-play="piano" aria-label="Tocar piano">🎹</button></div>
 <p class="foot"><span id="aSwT">Ainda não tem conta?</span> <span id="aSwW"><button id="aSw" type="button" class="lnk"></button></span></p>
@@ -586,11 +591,13 @@ background:radial-gradient(60% 90% at 14% 100%,rgba(255,214,170,.75),rgba(255,21
 </div>
 </div></div></dialog>
 <dialog id="acctD" aria-labelledby="acT"><h2 id="acT">Conta</h2><p id="meInfo" class="mut" style="margin:0"></p>
-<h3>Alterar senha</h3>
+<div id="gcW" hidden><h3>Criar conta e manter os testes</h3><p class="mut" id="gcTx" style="margin:0 0 8px"></p>
+<form id="gcF"><label class="fld"><span>Nome</span><input id="gcN" type="text" maxlength="80" autocomplete="name" required/></label><label class="fld"><span>E-mail</span><input id="gcE" type="email" autocomplete="username" required/></label><label class="fld"><span>Senha (mínimo 8)</span><input id="gcP" type="password" minlength="8" autocomplete="new-password" required/></label><button class="pri">Criar conta</button></form></div>
+<div id="pwW"><h3>Alterar senha</h3>
 <form id="pwF"><label class="fld"><span>Senha atual</span><div class="pw"><input id="pw0" type="password" autocomplete="current-password" required/><button type="button" class="eye" aria-label="Mostrar senha" data-eye="pw0">👁</button></div></label>
 <label class="fld"><span>Nova senha (mínimo 8 caracteres)</span><div class="pw"><input id="pw1" type="password" minlength="8" autocomplete="new-password" required/><button type="button" class="eye" aria-label="Mostrar senha" data-eye="pw1">👁</button></div></label>
 <div class="mtw"><div class="mt"><i id="pwB"></i></div><span id="pwX" class="mut"></span></div><button class="pri">Alterar senha</button></form>
-<h3>Sessões</h3><p class="mut" id="lastLg" style="margin:0 0 6px"></p><button id="outAll">Sair de todos os dispositivos</button>
+<h3>Sessões</h3><p class="mut" id="lastLg" style="margin:0 0 6px"></p><button id="outAll">Sair de todos os dispositivos</button></div>
 <div id="adm" hidden>
 <h3>Administração: novo usuário</h3>
 <form id="nuF" class="row"><label style="flex:1">Nome<input id="nuN" type="text" required/></label><label style="flex:1">E-mail<input id="nuE" type="email" required/></label><label style="flex:1">Senha<input id="nuP" type="password" minlength="8" required/></label><label>Perfil<select id="nuR"><option value="user">Usuário</option><option value="admin">Administrador</option></select></label><button class="pri">Adicionar</button></form>
@@ -3168,7 +3175,7 @@ var _apr10=aprenderTema;aprenderTema=function(){if(UIM==='avancado')wOpen('tema'
 /* ---------- atualizar fundo, editor e partitura com a reprodução ---------- */
 var _sync10=sync;sync=function(){_sync10();clearTimeout(U10.st);U10.st=setTimeout(deskRender,60)};
 function deskRender(){if(UIM==='avancado'){var s=$('#deskSum');if(s){s.innerHTML=themeSummary();$('#dsSc').innerHTML=miniScore({w:Math.max(600,innerWidth-160),h:130})}var av=$('#deskAv');if(av&&av._c!==mColors().join()){av._c=mColors().join();av.innerHTML=mascotSVG('dk',mColors())}}if(UIM==='simples')simEdRender()}
-setInterval(function(){if(UIM==='classico')return;var on=playing&&AC,b=on?(AC.currentTime-T0)*P.bpm/60:-1;['#eSc','#dsSc'].forEach(function(q){var c=$(q);if(!c)return;var sv=c.querySelector('svg.msc');if(!sv)return;var ppb=+sv.dataset.ppb,x0=+sv.dataset.x0,lim=+sv.dataset.lim,ph=sv.querySelector('.mscP');
+setInterval(function(){if(UIM==='classico')return;var on=playing&&AC,b=on?(AC.currentTime-T0)*P.bpm/60:-1;['#eSc','#dsSc'].forEach(function(q){var c=$(q);if(!c)return;var sv=c.querySelector('svg.msc');if(!sv)return;var ppb=+sv.dataset.ppb,x0=+sv.dataset.x0,lim=+sv.dataset.lim,ph=sv.querySelector('.mscP');if(!ph)return;
 if(!on||b>lim){ph.setAttribute('x1',-20);ph.setAttribute('x2',-20);sv.querySelectorAll('.mscH.on').forEach(function(g){g.classList.remove('on')});return}var x=x0+b*ppb;ph.setAttribute('x1',x);ph.setAttribute('x2',x);if(x<c.scrollLeft+40||x>c.scrollLeft+c.clientWidth-60)c.scrollLeft=Math.max(0,x-c.clientWidth*.25);
 sv.querySelectorAll('.mscH').forEach(function(g){var t=+g.dataset.t,d=+g.dataset.d;g.classList.toggle('on',b>=t&&b<t+d)})});var ep=$('#ePlay');if(ep)ep.textContent=on?'⏹':'▶';var ec=$('#eClock');if(ec&&on)ec.textContent=fmt(Math.max(0,AC.currentTime-T0));document.querySelectorAll('#epiFab .epi').forEach(function(e){e.classList.toggle('toca',!!on)});if(U10.tocou!==!!on){U10.tocou=!!on;document.querySelectorAll('iframe.epi3d').forEach(function(f){if(!f.closest('#simWork'))epiPost({rv3dToca:!!on},f)})}},90);
 /* ---------- entrada no modo ---------- */
@@ -3256,7 +3263,7 @@ var s=$('#sHelp');if(s)s.parentElement.insertBefore(mk(),s);var r=$('#mbR');if(r
 setTimeout(function(){if(window.__dbg)Object.assign(window.__dbg,{ERR:ERR,errLog:errLog,errOpen:errOpen,errText:errText})},0);
 
 /* ====== v12 · versão final: partitura completa em MusicXML, audio2score dentro do app e versão visível ====== */
-var APPV='6.0.0';
+var APPV='6.1.0';
 /* ---------- MusicXML do arranjo: uma parte por faixa com altura, letra na voz, cifras por compasso ---------- */
 var MX_T=[[32,'whole',0],[24,'half',1],[16,'half',0],[12,'quarter',1],[8,'quarter',0],[6,'eighth',1],[4,'eighth',0],[3,'16th',1],[2,'16th',0],[1,'32nd',0]];
 function mxPieces(n){var o=[];while(n>0){for(var i=0;i<MX_T.length;i++)if(MX_T[i][0]<=n){o.push(MX_T[i]);n-=MX_T[i][0];break}}return o}
@@ -3337,7 +3344,9 @@ $('#aS').textContent=mode==='reg'?(stt.needsSetup?'Este é o primeiro acesso: a 
 $('#aN').hidden=mode!=='reg';$('#aMt').hidden=mode!=='reg';$('#aP').autocomplete=mode==='reg'?'new-password':'current-password';
 $('#auth .foot').hidden=stt.needsSetup||!stt.allowSignup;$('#aSwT').textContent=mode==='reg'?'Já tem conta?':'Ainda não tem conta?';$('#aSw').textContent=mode==='reg'?'Já tenho conta':'Criar conta';$('#aGo .lbl').textContent=mode==='reg'?'Criar e entrar':'Entrar';$('#aE').textContent=''}
 function fail(t){var cd=$('#auth .card');$('#aE').textContent=t;cd.classList.remove('shake');void cd.offsetWidth;cd.classList.add('shake')}
-show();bindMeter($('#aP'),$('#aMb'),$('#aMx'));$('#aFg').onclick=function(){$('#aE').textContent='Peça a um administrador para redefinir a sua senha (menu Conta, em Administração).'};d.addEventListener('cancel',function(e){e.preventDefault()});
+show();bindMeter($('#aP'),$('#aMb'),$('#aMx'));
+$('#aGw').hidden=!(stt.guest&&!stt.needsSetup);$('#aGx').textContent='Experimente tudo sem cadastro. Os testes de visitante são apagados em '+(stt.guestHours||24)+' h ou ao sair.';
+$('#aGuest').onclick=async function(){var b=this;b.disabled=true;$('#aE').textContent='';try{var r=await api('POST','/api/guest');ME=r.user;ME.guestHours=r.hours;d.classList.add('okk');setTimeout(function(){d.close();d.classList.remove('okk');done()},420)}catch(er){fail(er.message)}finally{b.disabled=false}};$('#aFg').onclick=function(){$('#aE').textContent='Peça a um administrador para redefinir a sua senha (menu Conta, em Administração).'};d.addEventListener('cancel',function(e){e.preventDefault()});
 $('#aSw').onclick=function(){mode=mode==='reg'?'login':'reg';show()};
 $('#aF').onsubmit=async function(e){e.preventDefault();$('#aE').textContent='';
 var em=$('#aM').value.trim(),pw=$('#aP').value;
@@ -3354,15 +3363,21 @@ var r=await api('GET','/api/projects?full=1'),d={};
 r.projects.forEach(function(p){var o=p.data||{};o.id=p.id;o.name=p.name;o.saved=Date.parse(String(p.updated_at).replace(' ','T')+'Z')||Date.now();o.srvVersion=p.version;d[p.id]=o});
 if(FIRST){try{var old=JSON.parse(localStorage.getItem(LS0)||'{}');Object.keys(old).forEach(function(i){var o=old[i];if(o&&o.tracks&&!d[i]){d[i]=o;srvPush(o)}});localStorage.removeItem(LS0)}catch(e){}}
 try{localStorage.setItem(LS,JSON.stringify(d))}catch(e){}}
-function acctUi(){$('#who').hidden=!ME;$('#acct').hidden=!ME;if(ME)setSync('sincronizado')}
+function acctUi(){$('#who').hidden=!ME;$('#acct').hidden=!ME;if(ME)setSync('sincronizado');guestBar()}
+function guestBar(){var g=document.getElementById('gstBar');if(!ME||!ME.guest){if(g)g.remove();return}
+if(!g){g=document.createElement('div');g.id='gstBar';g.setAttribute('role','status');document.body.appendChild(g)}
+var can=!!(window.STT&&window.STT.allowSignup);
+g.innerHTML='<span>🎟️ Você está como <b>visitante</b> — os testes somem em '+(ME.guestHours||24)+' h ou ao sair.</span>'+(can?'<button type="button" data-g="conv">Criar conta</button>':'')+'<button type="button" class="x" data-g="x" aria-label="Ocultar aviso">✕</button>';
+g.onclick=function(e){var b=e.target.closest('[data-g]');if(!b)return;if(b.dataset.g==='x'){g.remove();return}$('#acct').click()}}
 async function loadAdmin(){
 var u=(await api('GET','/api/admin/users')).users,p=(await api('GET','/api/admin/projects')).projects,a=(await api('GET','/api/admin/audit')).events;AU=u;
-$('#uTb').innerHTML='<table><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Projetos</th><th>Último acesso</th><th></th></tr>'+u.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td>'+x.role+'</td><td>'+(x.active?'sim':'não')+'</td><td>'+x.projects+'</td><td>'+esc(x.last_login||'—')+'</td><td><button data-ua="role" data-id="'+x.id+'">'+(x.role==='admin'?'Tornar usuário':'Tornar admin')+'</button> <button data-ua="act" data-id="'+x.id+'">'+(x.active?'Desativar':'Ativar')+'</button> <button data-ua="pw" data-id="'+x.id+'">Nova senha</button> <button data-ua="del" data-id="'+x.id+'">Excluir</button></td></tr>'}).join('')+'</table>';
+$('#uTb').innerHTML='<table><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th>Projetos</th><th>Último acesso</th><th></th></tr>'+u.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td>'+(x.guest?'visitante':x.role)+'</td><td>'+(x.active?'sim':'não')+'</td><td>'+x.projects+'</td><td>'+esc(x.last_login||'—')+'</td><td><button data-ua="role" data-id="'+x.id+'">'+(x.role==='admin'?'Tornar usuário':'Tornar admin')+'</button> <button data-ua="act" data-id="'+x.id+'">'+(x.active?'Desativar':'Ativar')+'</button> <button data-ua="pw" data-id="'+x.id+'">Nova senha</button> <button data-ua="del" data-id="'+x.id+'">Excluir</button></td></tr>'}).join('')+'</table>';
 $('#pTb').innerHTML=p.length?'<table><tr><th>Projeto</th><th>Dono</th><th>Versão</th><th>Atualizado</th><th></th></tr>'+p.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.owner)+'</td><td>'+x.version+'</td><td>'+esc(x.updated_at)+'</td><td><button data-pa="open" data-id="'+esc(x.id)+'">Abrir cópia</button> <button data-pa="del" data-id="'+esc(x.id)+'">Excluir</button></td></tr>'}).join('')+'</table>':'<p class="mut">Nenhum projeto ainda.</p>';
 $('#aTb').innerHTML='<table><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th></tr>'+a.map(function(x){return '<tr><td>'+esc(x.at)+'</td><td>'+esc(x.email||'—')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.detail||'')+'</td></tr>'}).join('')+'</table>'}
-$('#acct').addEventListener('click',function(){$('#meInfo').textContent=ME.name+' · '+ME.email+' · '+(ME.role==='admin'?'administrador':'usuário');$('#lastLg').textContent='Último acesso: '+(ME.last_login||'—');$('#acMsg').textContent='';$('#adm').hidden=ME.role!=='admin';if(ME.role==='admin')loadAdmin().catch(function(e){$('#acMsg').textContent=e.message});$('#acctD').showModal()});
+$('#acct').addEventListener('click',function(){var G=!!ME.guest;$('#meInfo').textContent=G?ME.name+' · conta de visitante (temporária, '+(ME.guestHours||24)+' h)':ME.name+' · '+ME.email+' · '+(ME.role==='admin'?'administrador':'usuário');$('#pwW').hidden=G;$('#gcW').hidden=!G;if(G){var can=!!(window.STT&&window.STT.allowSignup);$('#gcF').hidden=!can;$('#gcTx').textContent=can?'Crie sua conta agora: os projetos que você fez como visitante continuam com você.':'O cadastro aberto está desativado neste servidor. Para guardar seu trabalho, peça uma conta ao administrador e exporte o projeto antes de sair.'}$('#outB').textContent=G?'Sair e apagar testes':'Sair';$('#lastLg').textContent='Último acesso: '+(ME.last_login||'—');$('#acMsg').textContent='';$('#adm').hidden=ME.role!=='admin';if(ME.role==='admin')loadAdmin().catch(function(e){$('#acMsg').textContent=e.message});$('#acctD').showModal()});
 $('#acX').addEventListener('click',function(){$('#acctD').close()});
-$('#outB').addEventListener('click',async function(){try{await api('POST','/api/logout')}catch(e){}try{localStorage.removeItem(LS)}catch(e){}location.reload()});
+$('#outB').addEventListener('click',async function(){if(ME&&ME.guest&&!confirm('Sair apaga a conta de visitante e os projetos feitos nela. Continuar?'))return;try{await api('POST','/api/logout')}catch(e){}try{localStorage.removeItem(LS)}catch(e){}location.reload()});
+$('#gcF').addEventListener('submit',async function(e){e.preventDefault();try{var r=await api('POST','/api/me/converter',{name:$('#gcN').value,email:$('#gcE').value,password:$('#gcP').value});ME=r.user;$('#gcF').reset();$('#acctD').close();acctUi();if(typeof toast==='function')toast('Conta criada — seus projetos foram mantidos.')}catch(er){$('#acMsg').textContent=er.message}});
 $('#pwF').addEventListener('submit',async function(e){e.preventDefault();try{await api('POST','/api/me/password',{current:$('#pw0').value,next:$('#pw1').value});$('#pwF').reset();$('#acMsg').textContent='Senha alterada.'}catch(er){$('#acMsg').textContent=er.message}});
 $('#nuF').addEventListener('submit',async function(e){e.preventDefault();try{await api('POST','/api/admin/users',{name:$('#nuN').value,email:$('#nuE').value,password:$('#nuP').value,role:$('#nuR').value});$('#nuF').reset();$('#acMsg').textContent='Usuário criado.';await loadAdmin()}catch(er){$('#acMsg').textContent=er.message}});
 $('#adm').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b||!b.dataset.id)return;var id=b.dataset.id;
@@ -3384,8 +3399,8 @@ document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' '
 $('#outAll').addEventListener('click',async function(){if(!confirm('Encerrar o login em todos os dispositivos, inclusive neste?'))return;try{await api('POST','/api/me/logout-all')}catch(e){}try{localStorage.removeItem(LS)}catch(e){}location.reload()});
 bindMeter($('#pw1'),$('#pwB'),$('#pwX'));
 async function boot(){var stt=null;
-try{stt=await api('GET','/api/status');SRV=true;TRSRV=!!stt.transcribe;AISRV=!!stt.ai}catch(e){SRV=false}
-if(SRV){try{ME=(await api('GET','/api/me')).user}catch(e){ME=null}
+try{stt=await api('GET','/api/status');window.STT=stt;SRV=true;TRSRV=!!stt.transcribe;AISRV=!!stt.ai}catch(e){SRV=false}
+if(SRV){try{var mr=await api('GET','/api/me');ME=mr.user;if(ME&&mr.guestHours)ME.guestHours=mr.guestHours}catch(e){ME=null}
 if(!ME){FIRST=!!stt.needsSetup;await authFlow(stt)}
 await pullProjects();UID=String(ME.id);await voicesLoad();await timbresLoad()}
 var st=store(),last=Object.keys(st).sort(function(a,b){return (st[b].saved||0)-(st[a].saved||0)})[0];

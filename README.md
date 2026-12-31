@@ -8,6 +8,7 @@ Sem dependências para instalar: usa apenas o Node.js (versão 22.13 ou superior
 | Área | O que faz |
 | --- | --- |
 | **Criar** | Modo simples com um prompt: letra, ideia (a IA escreve a letra) ou áudio de referência (arquivo, gravação, WhatsApp). Só com a letra, a melodia é composta pelas sílabas tônicas. |
+| **Testar sem conta** | Botão "Entrar sem conta (testar)" na tela de acesso: cria um visitante temporário, sem e-mail nem senha. Visitantes usam tudo, com cotas menores nas funções pesadas (IA, canto, transcrição), até 15 projetos e sem publicar na radIA. A conta e os projetos somem ao sair ou depois de `GUEST_HOURS`. Com o cadastro aberto, o visitante pode virar conta e manter os projetos. |
 | **Transcrever o canto** | No servidor, com o motor do audio2score: altura pelo Harvest, sílabas cantadas, notas, ornamentos, letra alinhada (Whisper ou digitada, com alinhamento ótimo), andamento exato, fase do pulso e tempo forte. A IA de contexto revisa o que é sílaba, melisma, ornamento ou efeito vocal. |
 | **Orquestrar** | Harmonia, baixo, arpejos, pad e percussão por estilo; camadas editáveis no piano; timbres. |
 | **Cantar** | Voz humanizada no navegador ou canto natural no servidor (voz neural Piper + vocoder WORLD), seguindo o tempo de cada sílaba. |
@@ -45,6 +46,9 @@ Copie `.env.example` para `.env` e ajuste:
 | `DATA_DIR` | ./data | Onde fica o banco (`melodia.db`) |
 | `SESSION_DAYS` | 7 | Validade do login |
 | `ALLOW_SIGNUP` | false | `true` deixa qualquer pessoa criar conta |
+| `ALLOW_GUEST` | true | `false` tira o botão "Entrar sem conta (testar)" |
+| `GUEST_HOURS` | 24 | por quanto tempo a conta de visitante e os testes dela ficam guardados (1 a 168) |
+| `GUEST_MAX` | 200 | número máximo de visitantes ao mesmo tempo |
 | `COOKIE_SECURE` | false | Use `true` quando acessar por HTTPS |
 | `MAX_BODY_MB` | 10 | Tamanho máximo de um projeto |
 
